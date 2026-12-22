@@ -504,11 +504,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oneViewCommanderDamageLabel => '統率者ダメージ';
 
   @override
+  String get oneViewTrackTurns => 'ターンを管理';
+
+  @override
+  String get oneViewTrackTurnsHint => '手番のプレイヤーを強調し、ターン操作を表示します。';
+
+  @override
   String get oneViewAttackSwipe => 'ドラッグしてダメージ';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      '自分のカードから1人以上のプレイヤーへドラッグし、1点ごとに各カードをタップします。';
+      'ライフを長押ししてリングが出たら、対戦相手の上をドラッグして離します。自分の席に戻すとキャンセルできます。1点につき対象を1回タップします。';
 
   @override
   String get oneViewAttackDamage => 'ダメージ';
@@ -630,8 +636,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oneViewIdentityTitle => '統率者';
 
   @override
+  String get oneViewSeatColor => '席の色';
+
+  @override
+  String oneViewColorNumber(int number) {
+    return '色 $number';
+  }
+
+  @override
+  String get oneViewArtVisibility => '画像の濃さ';
+
+  @override
   String get oneViewIdentityBody =>
-      'この席の統率者名を入れます。カード画像とは別です。ローカルのデッキはこの端末のプロフィールだけが使えます。';
+      'Scryfallで統率者を検索して選び、必要に応じて共闘できるカードを選びます。保存した選択はオフラインでも使えます。席の画像は別に設定できます。';
+
+  @override
+  String get oneViewIdentityIncompatible =>
+      'この組み合わせでは共闘できません。共闘できるカードを選んでください。';
 
   @override
   String get oneViewIdentityPrimary => '統率者';
@@ -662,8 +683,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oneViewIdentityLocked => 'プレイ開始後は、修正を確認しない限り統率者は固定されます。';
 
   @override
-  String get oneViewIdentityPartnerLocked =>
-      '共闘ダメージがすでに記録されているので、共闘の統率者は消せません。';
+  String get oneViewIdentityPartnerLocked => 'ダメージが記録されている統率者は変更・削除できません。';
 
   @override
   String get oneViewLeaveSeat => '対局から抜ける';

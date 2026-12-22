@@ -25,6 +25,9 @@ Future<void> showOneViewSettingsSheet(
       return Consumer(
         builder: (context, ref, _) {
           final config = ref.watch(oneViewProvider.select((s) => s.config));
+          final trackTurns = ref.watch(
+            oneViewProvider.select((s) => s.trackTurns),
+          );
           final notifier = ref.read(oneViewProvider.notifier);
           final l10n = AppLocalizations.of(context);
           bool autoKoAll() =>
@@ -99,18 +102,25 @@ Future<void> showOneViewSettingsSheet(
                       ),
                 ),
                 tile(
-                  title: l10n.hostToggleTurnTimer,
-                  subtitle: l10n.hostToggleTurnTimerSubtitle,
-                  value: config.trackTurnDuration,
-                  onChanged:
-                      (v) => notifier.updateConfig(
-                        config.copyWith(
-                          trackTurnDuration: v,
-                          turnTimeLimitSeconds:
-                              v ? config.turnTimeLimitSeconds : null,
-                        ),
-                      ),
+                  title: l10n.oneViewTrackTurns,
+                  subtitle: l10n.oneViewTrackTurnsHint,
+                  value: trackTurns,
+                  onChanged: notifier.setTurnTracking,
                 ),
+                if (trackTurns)
+                  tile(
+                    title: l10n.hostToggleTurnTimer,
+                    subtitle: l10n.hostToggleTurnTimerSubtitle,
+                    value: config.trackTurnDuration,
+                    onChanged:
+                        (v) => notifier.updateConfig(
+                          config.copyWith(
+                            trackTurnDuration: v,
+                            turnTimeLimitSeconds:
+                                v ? config.turnTimeLimitSeconds : null,
+                          ),
+                        ),
+                  ),
               ],
             ),
           );
@@ -422,14 +432,17 @@ Future<bool> confirmAndRemoveSeat(
       context: context,
       builder:
           (ctx) => AlertDialog(
+            scrollable: true,
             title: Text(l10n.oneViewRemoveSeatTitle),
             content: Text(l10n.oneViewRemoveSeatBody(seat.displayName)),
+            actionsOverflowButtonSpacing: 8,
             actions: [
-              TextButton(
+              OutlinedButton(
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(l10n.commonCancel),
               ),
               FilledButton(
+                style: OneViewChrome.destructiveAction(context),
                 onPressed: () => Navigator.pop(ctx, true),
                 child: Text(l10n.oneViewRemoveSeatConfirm),
               ),

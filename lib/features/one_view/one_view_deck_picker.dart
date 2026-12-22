@@ -17,6 +17,9 @@ Future<void> showOneViewDeckPicker(
   int seatIndex,
 ) async {
   final table = ref.read(oneViewProvider);
+  if (table.playHasBegun || seatIndex < 0 || seatIndex >= table.seats.length) {
+    return;
+  }
   final local = ref.read(profileRepositoryProvider).getProfile();
   if (local == null || table.seats[seatIndex].playerId != local.playerId) {
     return;
@@ -30,15 +33,12 @@ Future<void> showOneViewDeckPicker(
           .toList();
   final decks = allForFormat.where((d) => d.hasDeckStyle).toList();
 
-  final faceDown =
-      seatIndex >= 0 &&
-      seatIndex < table.seats.length &&
-      oneViewSeatFacesDown(
-        layout: table.layout,
-        seatCount: table.seats.length,
-        seatIndex: seatIndex,
-        flipped: table.seats[seatIndex].flipped,
-      );
+  final faceDown = oneViewSeatFacesDown(
+    layout: table.layout,
+    seatCount: table.seats.length,
+    seatIndex: seatIndex,
+    flipped: table.seats[seatIndex].flipped,
+  );
   await showOneViewDialog<void>(
     context: context,
     builder: (ctx) {

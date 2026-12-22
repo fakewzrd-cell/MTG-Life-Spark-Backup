@@ -524,11 +524,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get oneViewCommanderDamageLabel => 'Commander-Schaden';
 
   @override
+  String get oneViewTrackTurns => 'Züge verfolgen';
+
+  @override
+  String get oneViewTrackTurnsHint =>
+      'Aktiven Spieler hervorheben und Zugsteuerung anzeigen.';
+
+  @override
   String get oneViewAttackSwipe => 'Ziehen, um Schaden zu verursachen';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      'Ziehe von deiner Karte über einen oder mehrere Spieler und tippe jede Karte einmal pro Punkt.';
+      'Halte deinen Lebenspunktestand gedrückt, bis der Ring erscheint. Ziehe über Gegner und lass los. Zurückziehen bricht ab. Tippe pro Punkt einmal auf das Ziel.';
 
   @override
   String get oneViewAttackDamage => 'Schaden';
@@ -661,8 +668,23 @@ class AppLocalizationsDe extends AppLocalizations {
   String get oneViewIdentityTitle => 'Commander';
 
   @override
+  String get oneViewSeatColor => 'Platzfarbe';
+
+  @override
+  String oneViewColorNumber(int number) {
+    return 'Farbe $number';
+  }
+
+  @override
+  String get oneViewArtVisibility => 'Bildsichtbarkeit';
+
+  @override
   String get oneViewIdentityBody =>
-      'Benenne die Commander für diesen Platz. Kartenkunst bleibt getrennt. Lokale Decks bleiben beim Profil dieses Handys.';
+      'Suche auf Scryfall nach einem Commander und wähle bei Bedarf einen passenden Partner. Die Auswahl bleibt offline verfügbar. Das Platzbild ist unabhängig davon.';
+
+  @override
+  String get oneViewIdentityIncompatible =>
+      'Diese Commander passen nicht zusammen. Wähle einen passenden Partner.';
 
   @override
   String get oneViewIdentityPrimary => 'Commander';
@@ -695,7 +717,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get oneViewIdentityPartnerLocked =>
-      'Partnerschaden ist bereits erfasst, daher kann der Partner-Commander nicht gelöscht werden.';
+      'Ein Commander mit erfasstem Schaden kann nicht geändert oder entfernt werden.';
 
   @override
   String get oneViewLeaveSeat => 'Partie verlassen';

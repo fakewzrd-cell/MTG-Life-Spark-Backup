@@ -521,11 +521,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oneViewCommanderDamageLabel => 'Commander damage';
 
   @override
+  String get oneViewTrackTurns => 'Track turns';
+
+  @override
+  String get oneViewTrackTurnsHint =>
+      'Highlight the active player and show turn controls.';
+
+  @override
   String get oneViewAttackSwipe => 'Drag to deal damage';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      'Drag from your card across one or more players, then tap each card once per point.';
+      'Hold your life total until the ring appears. Drag across opponents and release, or return to your seat to cancel. Tap each target once per point.';
 
   @override
   String get oneViewAttackDamage => 'Damage';
@@ -655,8 +662,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oneViewIdentityTitle => 'Commanders';
 
   @override
+  String get oneViewSeatColor => 'Seat color';
+
+  @override
+  String oneViewColorNumber(int number) {
+    return 'Color $number';
+  }
+
+  @override
+  String get oneViewArtVisibility => 'Art visibility';
+
+  @override
   String get oneViewIdentityBody =>
-      'Name the commanders for this seat. Card art stays separate. Local decks stay on this phone’s profile.';
+      'Search Scryfall and select a commander, then a compatible partner if needed. Saved choices work offline. Seat art is separate.';
+
+  @override
+  String get oneViewIdentityIncompatible =>
+      'These commanders can’t be paired. Choose a compatible partner.';
 
   @override
   String get oneViewIdentityPrimary => 'Commander';
@@ -689,7 +711,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oneViewIdentityPartnerLocked =>
-      'Partner damage is already recorded, so the partner commander cannot be cleared.';
+      'A commander with recorded damage can’t be changed or removed.';
 
   @override
   String get oneViewLeaveSeat => 'Leave match';

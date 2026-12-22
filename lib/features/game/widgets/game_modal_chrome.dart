@@ -638,12 +638,7 @@ class GameMenuDialog extends StatelessWidget {
     final boardW = math.min(available, cap);
     final safeH = math.max(0.0, size.height - inset.vertical);
     final maxH = landscape ? safeH : math.min(safeH, size.height * 0.88);
-    const bodyPad = EdgeInsets.fromLTRB(
-      LayoutTokens.gr3,
-      LayoutTokens.gr2,
-      LayoutTokens.gr3,
-      LayoutTokens.gr3,
-    );
+    const bodyPad = EdgeInsets.fromLTRB(24, 16, 24, 24);
 
     return Dialog(
       backgroundColor: colors.surface,
@@ -662,7 +657,7 @@ class GameMenuDialog extends StatelessWidget {
                   ? Expanded(child: Padding(padding: bodyPad, child: child))
                   : Flexible(
                     fit: FlexFit.loose,
-                    child: SingleChildScrollView(
+                    child: _MenuScrollBody(
                       padding: bodyPad,
                       child: child,
                     ),
@@ -678,9 +673,9 @@ class GameMenuDialog extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       headerLeadingInset ??
-                          (landscape ? LayoutTokens.gr5 : LayoutTokens.gr3),
-                      LayoutTokens.gr3,
-                      LayoutTokens.gr3,
+                          (landscape ? LayoutTokens.gr5 : LayoutTokens.gr4),
+                      landscape ? 12 : 20,
+                      LayoutTokens.gr4,
                       0,
                     ),
                     child: GameDialogTitleRow(
@@ -695,6 +690,105 @@ class GameMenuDialog extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Keep overflow discoverable even before the first swipe. This lives inside
+/// the seat rotation so the hint always points down for the seated player.
+class _MenuScrollBody extends StatefulWidget {
+  const _MenuScrollBody({required this.padding, required this.child});
+
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  State<_MenuScrollBody> createState() => _MenuScrollBodyState();
+}
+
+class _MenuScrollBodyState extends State<_MenuScrollBody> {
+  final _controller = ScrollController();
+  bool _more = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool _updateHint(ScrollMetrics metrics, int depth) {
+    if (depth != 0) return false;
+    final more = metrics.extentAfter > 1;
+    if (more != _more) setState(() => _more = more);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.gameColors;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _updateHint(n.metrics, n.depth),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) => _updateHint(n.metrics, n.depth),
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            RawScrollbar(
+              controller: _controller,
+              thumbVisibility: true,
+              thumbColor: colors.textSecondary.withValues(alpha: 0.5),
+              thickness: 4,
+              crossAxisMargin: 7,
+              mainAxisMargin: 18,
+              radius: const Radius.circular(4),
+              child: SingleChildScrollView(
+                controller: _controller,
+                padding: widget.padding,
+                child: widget.child,
+              ),
+            ),
+            if (_more)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        colors.surface.withValues(alpha: 0),
+                        colors.surface,
+                        colors.surface,
+                      ],
+                      stops: const [0, 0.6, 1],
+                    ),
+                  ),
+                  child: Center(
+                    child: IconButton(
+                      tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                      color: colors.primaryAccent,
+                      onPressed: () {
+                        final position = _controller.position;
+                        final target = math.min(
+                          position.maxScrollExtent,
+                          position.pixels + position.viewportDimension * 0.75,
+                        );
+                        _controller.animateTo(
+                          target,
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

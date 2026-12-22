@@ -522,11 +522,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get oneViewCommanderDamageLabel => 'Dano de comandante';
 
   @override
+  String get oneViewTrackTurns => 'Acompanhar turnos';
+
+  @override
+  String get oneViewTrackTurnsHint =>
+      'Destaca o jogador ativo e mostra os controles de turno.';
+
+  @override
   String get oneViewAttackSwipe => 'Arrastar para causar dano';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      'Arraste da sua carta sobre um ou mais jogadores e toque em cada carta uma vez por ponto.';
+      'Segure seu total de vida até aparecer o círculo. Arraste pelos oponentes e solte ou volte ao seu lugar para cancelar. Toque em cada alvo uma vez por ponto.';
 
   @override
   String get oneViewAttackDamage => 'Dano';
@@ -660,8 +667,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get oneViewIdentityTitle => 'Comandantes';
 
   @override
+  String get oneViewSeatColor => 'Cor do lugar';
+
+  @override
+  String oneViewColorNumber(int number) {
+    return 'Cor $number';
+  }
+
+  @override
+  String get oneViewArtVisibility => 'Visibilidade da arte';
+
+  @override
   String get oneViewIdentityBody =>
-      'Indique os comandantes deste lugar. A arte da carta fica à parte. Os decks locais ficam no perfil deste telemóvel.';
+      'Pesquise no Scryfall e escolha um comandante e, se necessário, um parceiro compatível. As escolhas guardadas funcionam sem ligação. A arte do lugar é independente.';
+
+  @override
+  String get oneViewIdentityIncompatible =>
+      'Estes comandantes não podem formar um par. Escolha um parceiro compatível.';
 
   @override
   String get oneViewIdentityPrimary => 'Comandante';
@@ -694,7 +716,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get oneViewIdentityPartnerLocked =>
-      'Já há dano de parceiro registado, por isso o comandante parceiro não pode ser limpo.';
+      'Não pode alterar nem remover um comandante com dano registado.';
 
   @override
   String get oneViewLeaveSeat => 'Sair da partida';
@@ -4572,11 +4594,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get oneViewCommanderDamageLabel => 'Dano de comandante';
 
   @override
+  String get oneViewTrackTurns => 'Acompanhar turnos';
+
+  @override
+  String get oneViewTrackTurnsHint =>
+      'Destaca o jogador ativo e mostra os controles de turno.';
+
+  @override
   String get oneViewAttackSwipe => 'Arrastar para causar dano';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      'Arraste da sua carta sobre um ou mais jogadores e toque em cada carta uma vez por ponto.';
+      'Segure seu total de vida até aparecer o círculo. Arraste pelos oponentes e solte ou volte ao seu lugar para cancelar. Toque em cada alvo uma vez por ponto.';
 
   @override
   String get oneViewAttackDamage => 'Dano';
@@ -4710,8 +4739,23 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get oneViewIdentityTitle => 'Comandantes';
 
   @override
+  String get oneViewSeatColor => 'Cor do assento';
+
+  @override
+  String oneViewColorNumber(int number) {
+    return 'Cor $number';
+  }
+
+  @override
+  String get oneViewArtVisibility => 'Visibilidade da arte';
+
+  @override
   String get oneViewIdentityBody =>
-      'Diga os comandantes deste assento. A arte da carta fica separada. Os decks locais ficam no perfil deste celular.';
+      'Pesquise no Scryfall e escolha um comandante e, se necessário, um parceiro compatível. As escolhas salvas funcionam offline. A arte do assento é independente.';
+
+  @override
+  String get oneViewIdentityIncompatible =>
+      'Estes comandantes não podem formar uma dupla. Escolha um parceiro compatível.';
 
   @override
   String get oneViewIdentityPrimary => 'Comandante';
@@ -4744,7 +4788,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get oneViewIdentityPartnerLocked =>
-      'Já há dano de parceiro registrado, então o comandante parceiro não pode ser limpo.';
+      'Não é possível alterar nem remover um comandante com dano registrado.';
 
   @override
   String get oneViewLeaveSeat => 'Sair da partida';

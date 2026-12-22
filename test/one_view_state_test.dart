@@ -51,6 +51,69 @@ PlayerDeck _deck({
 }
 
 void main() {
+  test(
+    'visual edits retain the deck but changing either commander unlinks it',
+    () {
+      final deck = _deck(id: 'local', commander: 'Thrasios', partner: 'Tymna');
+      final container = _container(decks: [deck]);
+      addTearDown(container.dispose);
+      final notifier =
+          container.read(oneViewProvider.notifier)
+            ..prepareSetup(playerCount: 2)
+            ..startTable()
+            ..claimAsMe(0)
+            ..claimFromSitCode(
+              seatIndex: 1,
+              playerId: 'friend',
+              username: 'Alex',
+            );
+      OneViewSeat local() => container.read(oneViewProvider).seats.first;
+      expect(local().selectedDeckId, 'local');
+      notifier.setCommanderVisual(
+        seatIndex: 0,
+        name: 'Island',
+        imageUrl: 'island',
+      );
+      notifier.setCommanderIdentity(
+        seatIndex: 0,
+        commanderName: 'Thrasios',
+        partnerCommanderName: 'Tymna',
+      );
+      expect(local().selectedDeckId, 'local');
+      notifier.setCommanderIdentity(
+        seatIndex: 0,
+        commanderName: 'Thrasios',
+        partnerCommanderName: 'Tana',
+      );
+      expect(local().selectedDeckId, isNull);
+      expect(local().cardArtUrl, 'island');
+      notifier.applyDeck(seatIndex: 0, deck: deck);
+      notifier.setCommanderIdentity(
+        seatIndex: 0,
+        commanderName: 'Kraum',
+        partnerCommanderName: 'Tymna',
+      );
+      expect(local().selectedDeckId, isNull);
+      notifier.setCommanderIdentity(
+        seatIndex: 1,
+        commanderName: 'Alex’s commander',
+      );
+      notifier.applyDeck(seatIndex: 1, deck: deck);
+      notifier.clearDeck(1);
+      expect(
+        container.read(oneViewProvider).seats[1].commanderName,
+        'Alex’s commander',
+      );
+      expect(
+        notifier.setCommanderIdentity(
+          seatIndex: 1,
+          partnerCommanderName: 'Tymna',
+        ),
+        isFalse,
+      );
+    },
+  );
+
   test('startTable seeds empty seats from player count', () {
     final container = _container();
     addTearDown(container.dispose);
@@ -364,40 +427,44 @@ void main() {
     },
   );
 
-  test('leaving a match keeps departed commander damage so opponents stay down', () {
-    final container = _container();
-    addTearDown(container.dispose);
-    final notifier = container.read(oneViewProvider.notifier);
-    notifier.prepareSetup(playerCount: 2);
-    notifier.startTable();
-    notifier.claimAsGuest(0, name: 'A');
-    notifier.claimAsGuest(1, name: 'B');
-    notifier.updateConfig(
-      container
-          .read(oneViewProvider)
-          .config
-          .copyWith(commanderDamageReducesLife: false),
-    );
-    notifier.adjustCommanderDamage(
-      targetSeatIndex: 1,
-      fromSeatIndex: 0,
-      delta: 21,
-    );
-    final departedId = container.read(oneViewProvider).seats[0].playerId!;
-    notifier.leaveSeat(0);
-    final table = container.read(oneViewProvider);
-    expect(table.seats[0].isEmpty, isTrue);
-    expect(table.departed.single.playerId, departedId);
-    expect(table.seats[1].departedCommanderDamageFrom[departedId], 21);
-    expect(table.seats[1].eliminationReason(table.config), 'commanderDamage');
-    notifier.claimAsGuest(0, name: 'C');
-    expect(
-      container.read(oneViewProvider).seats[1].eliminationReason(
-        container.read(oneViewProvider).config,
-      ),
-      'commanderDamage',
-    );
-  });
+  test(
+    'leaving a match keeps departed commander damage so opponents stay down',
+    () {
+      final container = _container();
+      addTearDown(container.dispose);
+      final notifier = container.read(oneViewProvider.notifier);
+      notifier.prepareSetup(playerCount: 2);
+      notifier.startTable();
+      notifier.claimAsGuest(0, name: 'A');
+      notifier.claimAsGuest(1, name: 'B');
+      notifier.updateConfig(
+        container
+            .read(oneViewProvider)
+            .config
+            .copyWith(commanderDamageReducesLife: false),
+      );
+      notifier.adjustCommanderDamage(
+        targetSeatIndex: 1,
+        fromSeatIndex: 0,
+        delta: 21,
+      );
+      final departedId = container.read(oneViewProvider).seats[0].playerId!;
+      notifier.leaveSeat(0);
+      final table = container.read(oneViewProvider);
+      expect(table.seats[0].isEmpty, isTrue);
+      expect(table.departed.single.playerId, departedId);
+      expect(table.seats[1].departedCommanderDamageFrom[departedId], 21);
+      expect(table.seats[1].eliminationReason(table.config), 'commanderDamage');
+      notifier.claimAsGuest(0, name: 'C');
+      expect(
+        container
+            .read(oneViewProvider)
+            .seats[1]
+            .eliminationReason(container.read(oneViewProvider).config),
+        'commanderDamage',
+      );
+    },
+  );
 
   test('Auto-KO checks each source and correcting life revives a seat', () {
     final container = _container();

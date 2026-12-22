@@ -777,6 +777,59 @@ void main() {
     });
   }
 
+  test(
+    'appearance survives reindex, save, resume and rejoin into a new chair',
+    () async {
+      final live = _container();
+      addTearDown(live.dispose);
+      final n =
+          live.read(oneViewProvider.notifier)
+            ..prepareSetup(playerCount: 4)
+            ..startTable()
+            ..claimAsMe(0)
+            ..claimFromSitCode(
+              seatIndex: 2,
+              playerId: 'returning',
+              username: 'Alex',
+            );
+      const color = Color(0xff14b8a6);
+      n.setSeatAppearance(2, color: color, visibility: 0.39);
+      expect(live.read(oneViewProvider).playHasBegun, isFalse);
+      n.adjustLife(2, -4);
+      expect(n.removeSeat(1), isTrue);
+      final reindexed = live.read(oneViewProvider).seats[1];
+      expect(reindexed.seatColor, color);
+      expect(reindexed.artVisibility, 0.39);
+      n.leaveSeat(1);
+      expect(await n.flushSession(), isTrue);
+      final resumed = _container();
+      addTearDown(resumed.dispose);
+      final restored = resumed.read(oneViewProvider.notifier);
+      expect(await restored.resumeOrPrepare(), isTrue);
+      expect(
+        restored.claimFromSitCode(
+          seatIndex: 2,
+          playerId: 'returning',
+          username: 'Alex',
+        ),
+        isTrue,
+      );
+      final seat = resumed.read(oneViewProvider).seats[2];
+      expect(seat.seatColor, color);
+      expect(seat.artVisibility, 0.39);
+      expect(seat.life, 36);
+      final legacy = seat.toJson()..remove('artVisibility');
+      expect(OneViewSeat.fromJson(legacy).artVisibility, 0.24);
+      expect(
+        OneViewSeat.fromJson({...legacy, 'artVisibility': 2}).artVisibility,
+        0.45,
+      );
+      restored.setSeatAppearance(2, visibility: -1);
+      expect(resumed.read(oneViewProvider).seats[2].artVisibility, 0);
+      expect(await restored.flushSession(), isTrue);
+    },
+  );
+
   test('rejoining preserves each commander and a single reward recipient', () {
     final c = _container();
     addTearDown(c.dispose);
@@ -929,13 +982,15 @@ void main() {
       );
       await tester.tap(find.byType(FilledButton).last);
       await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('one-view-commander-search'));
+      await tester.tap(search);
       tester.view.viewInsets = const FakeViewPadding(bottom: 140);
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpAndSettle();
-      expect(
-        find.ancestor(of: find.byType(TextField).first, matching: rotated),
-        findsOneWidget,
-      );
+      expect(find.ancestor(of: search, matching: rotated), findsOneWidget);
+      await tester.ensureVisible(search);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(search).bottom, lessThanOrEqualTo(460));
       expect(tester.takeException(), isNull);
     },
   );

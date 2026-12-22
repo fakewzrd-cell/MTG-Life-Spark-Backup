@@ -22,16 +22,23 @@ import 'one_view_chrome.dart';
 
 /// A seat is tall enough for the vertical − / + edges.
 bool oneViewSeatIsTall(double maxWidth, double maxHeight) =>
-    maxHeight > maxWidth * 1.2;
+    maxHeight > maxWidth * 1.2 || (maxWidth < 180 && maxHeight > maxWidth);
+
+/// Keep the artwork full bleed. Only the foreground needs a safe edge.
+double oneViewSeatInset(Size size) =>
+    size.shortestSide < 150 || size.longestSide < 260 ? 8 : 12;
 
 /// Height (tall) or width (wide) of one life-step band.
 double oneViewLifeBand({
   required bool tall,
   required double maxWidth,
   required double maxHeight,
+  double hubInset = 0,
 }) {
-  if (tall) return (maxHeight * 0.18).clamp(44.0, 72.0);
-  return (maxWidth * 0.16).clamp(40.0, 64.0);
+  final inset = math.max(oneViewSeatInset(Size(maxWidth, maxHeight)), hubInset);
+  final preferred =
+      tall ? math.min(maxHeight * 0.18, 72.0) : math.min(maxWidth * 0.16, 64.0);
+  return math.max(preferred, LayoutTokens.minTapTarget + inset);
 }
 
 /// How far a finger must travel before a drag counts as an attack.
@@ -40,13 +47,14 @@ const double oneViewAttackMinTravel = 48;
 /// The middle of a card, inset by the − / + bands, in the card's own
 /// coordinates. A drag that starts here can deal damage. A drag that
 /// starts on a band stays a life-button press.
-Rect oneViewAttackCenter(Size size) {
+Rect oneViewAttackCenter(Size size, {EdgeInsets hub = EdgeInsets.zero}) {
   if (size.isEmpty) return Rect.zero;
   final tall = oneViewSeatIsTall(size.width, size.height);
   final band = oneViewLifeBand(
     tall: tall,
     maxWidth: size.width,
     maxHeight: size.height,
+    hubInset: tall ? hub.top : hub.left,
   );
   if (tall) {
     final inset = math.min(band, size.height / 2);
@@ -647,7 +655,6 @@ class _AttackTargetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final artUrl = seat.cardArtUrl;
     final lifeColor =
         seat.life <= 5
             ? colors.error
@@ -688,7 +695,7 @@ class _AttackTargetCard extends StatelessWidget {
             return Stack(
               fit: StackFit.expand,
               children: [
-                if (artUrl != null) _AttackArt(url: artUrl),
+                OneViewSeatArtwork(seat: seat),
                 if (lifeDelta != null)
                   IgnorePointer(
                     child: FadeTransition(
@@ -904,37 +911,64 @@ class OneViewArtImage extends StatelessWidget {
   }
 }
 
-class _AttackArt extends StatelessWidget {
-  const _AttackArt({required this.url});
+/// Shared by the life counter, attack targets and the appearance preview.
+class OneViewSeatArtwork extends StatelessWidget {
+  const OneViewSeatArtwork({super.key, required this.seat, this.visibility});
 
-  final String url;
+  final OneViewSeat seat;
+  final double? visibility;
 
   @override
   Widget build(BuildContext context) {
-    final veil = AppColorTokens.of(context).surface;
+    final opacity = (visibility ?? seat.artVisibility).clamp(0.0, 0.45);
+    if (opacity == 0) return const SizedBox.shrink();
+    final override = seat.artOverrideUrl?.trim();
+    final partner =
+        seat.hasPartner && (override == null || override.isEmpty)
+            ? seat.partnerCommanderImageUrl?.trim() ?? ''
+            : '';
+    final primary = seat.commanderImageUrl?.trim() ?? '';
+    final blend =
+        partner.isNotEmpty && primary.isNotEmpty && primary != partner;
+    final url =
+        partner.isNotEmpty && primary.isEmpty ? partner : seat.cardArtUrl;
+    if (url == null) return const SizedBox.shrink();
     final cacheW = (MediaQuery.sizeOf(context).shortestSide *
             MediaQuery.devicePixelRatioOf(context))
         .round()
         .clamp(480, 1080);
+    // Overlap the crops across the middle fifth; fade only the top layer.
+    Widget image(String source) =>
+        OneViewArtImage(url: source, cacheWidth: cacheW);
     return IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          OneViewArtImage(url: url, cacheWidth: cacheW),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                radius: 1.05,
-                colors: [
-                  veil.withValues(alpha: 0.90),
-                  veil.withValues(alpha: 0.52),
-                  veil.withValues(alpha: 0.36),
-                ],
-                stops: const [0.0, 0.42, 1.0],
-              ),
-            ),
-          ),
-        ],
+      child: Opacity(
+        opacity: opacity,
+        child:
+            !blend
+                ? image(url)
+                : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 0.6,
+                      child: image(primary),
+                    ),
+                    FractionallySizedBox(
+                      alignment: Alignment.centerRight,
+                      widthFactor: 0.6,
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback:
+                            const LinearGradient(
+                              colors: [Colors.transparent, Colors.white],
+                              stops: [0, 1 / 3],
+                            ).createShader,
+                        child: image(partner),
+                      ),
+                    ),
+                  ],
+                ),
       ),
     );
   }

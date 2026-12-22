@@ -1041,6 +1041,18 @@ abstract class AppLocalizations {
   /// **'Commander damage'**
   String get oneViewCommanderDamageLabel;
 
+  /// No description provided for @oneViewTrackTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Track turns'**
+  String get oneViewTrackTurns;
+
+  /// No description provided for @oneViewTrackTurnsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight the active player and show turn controls.'**
+  String get oneViewTrackTurnsHint;
+
   /// No description provided for @oneViewAttackSwipe.
   ///
   /// In en, this message translates to:
@@ -1050,7 +1062,7 @@ abstract class AppLocalizations {
   /// No description provided for @oneViewAttackSwipeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Drag from your card across one or more players, then tap each card once per point.'**
+  /// **'Hold your life total until the ring appears. Drag across opponents and release, or return to your seat to cancel. Tap each target once per point.'**
   String get oneViewAttackSwipeSubtitle;
 
   /// No description provided for @oneViewAttackDamage.
@@ -1263,11 +1275,35 @@ abstract class AppLocalizations {
   /// **'Commanders'**
   String get oneViewIdentityTitle;
 
+  /// No description provided for @oneViewSeatColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat color'**
+  String get oneViewSeatColor;
+
+  /// No description provided for @oneViewColorNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {number}'**
+  String oneViewColorNumber(int number);
+
+  /// No description provided for @oneViewArtVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Art visibility'**
+  String get oneViewArtVisibility;
+
   /// No description provided for @oneViewIdentityBody.
   ///
   /// In en, this message translates to:
-  /// **'Name the commanders for this seat. Card art stays separate. Local decks stay on this phone’s profile.'**
+  /// **'Search Scryfall and select a commander, then a compatible partner if needed. Saved choices work offline. Seat art is separate.'**
   String get oneViewIdentityBody;
+
+  /// No description provided for @oneViewIdentityIncompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'These commanders can’t be paired. Choose a compatible partner.'**
+  String get oneViewIdentityIncompatible;
 
   /// No description provided for @oneViewIdentityPrimary.
   ///
@@ -1326,7 +1362,7 @@ abstract class AppLocalizations {
   /// No description provided for @oneViewIdentityPartnerLocked.
   ///
   /// In en, this message translates to:
-  /// **'Partner damage is already recorded, so the partner commander cannot be cleared.'**
+  /// **'A commander with recorded damage can’t be changed or removed.'**
   String get oneViewIdentityPartnerLocked;
 
   /// No description provided for @oneViewLeaveSeat.

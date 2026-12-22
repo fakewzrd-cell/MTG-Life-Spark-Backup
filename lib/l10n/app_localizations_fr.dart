@@ -526,11 +526,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get oneViewCommanderDamageLabel => 'Dégâts de commandant';
 
   @override
+  String get oneViewTrackTurns => 'Suivre les tours';
+
+  @override
+  String get oneViewTrackTurnsHint =>
+      'Mettre en évidence le joueur actif et afficher les commandes de tour.';
+
+  @override
   String get oneViewAttackSwipe => 'Glisser pour infliger des dégâts';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      'Glissez depuis votre carte sur un ou plusieurs joueurs, puis touchez chaque carte une fois par point.';
+      'Maintenez votre total de vie jusqu’à voir le cercle. Glissez sur les adversaires et relâchez, ou revenez à votre place pour annuler. Touchez chaque cible une fois par point.';
 
   @override
   String get oneViewAttackDamage => 'Dégâts';
@@ -662,8 +669,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get oneViewIdentityTitle => 'Commandants';
 
   @override
+  String get oneViewSeatColor => 'Couleur du siège';
+
+  @override
+  String oneViewColorNumber(int number) {
+    return 'Couleur $number';
+  }
+
+  @override
+  String get oneViewArtVisibility => 'Visibilité de l’illustration';
+
+  @override
   String get oneViewIdentityBody =>
-      'Nommez les commandants de ce siège. L’illustration reste séparée. Les decks locaux restent sur le profil de ce téléphone.';
+      'Cherchez sur Scryfall et choisissez un commandant, puis un partenaire compatible si besoin. Les choix enregistrés restent disponibles hors ligne. L’illustration du siège est indépendante.';
+
+  @override
+  String get oneViewIdentityIncompatible =>
+      'Ces commandants ne peuvent pas être associés. Choisissez un partenaire compatible.';
 
   @override
   String get oneViewIdentityPrimary => 'Commandant';
@@ -696,7 +718,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get oneViewIdentityPartnerLocked =>
-      'Des blessures de partenaire sont déjà notées, le commandant partenaire ne peut donc pas être effacé.';
+      'Un commandant ayant déjà infligé des blessures enregistrées ne peut être remplacé ni retiré.';
 
   @override
   String get oneViewLeaveSeat => 'Quitter la partie';

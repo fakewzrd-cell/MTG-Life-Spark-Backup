@@ -53,6 +53,7 @@ class OneViewSeat {
   final bool flipped;
   final Map<String, int> extraCounters;
   final Color seatColor;
+  final double artVisibility;
 
   const OneViewSeat({
     required this.index,
@@ -78,6 +79,7 @@ class OneViewSeat {
     this.flipped = false,
     this.extraCounters = const {},
     required this.seatColor,
+    this.artVisibility = 0.24,
   });
 
   bool get isEmpty => playerId == null || playerId!.isEmpty;
@@ -176,6 +178,7 @@ class OneViewSeat {
     bool? flipped,
     Map<String, int>? extraCounters,
     Color? seatColor,
+    double? artVisibility,
   }) {
     return OneViewSeat(
       index: index,
@@ -236,6 +239,7 @@ class OneViewSeat {
       flipped: flipped ?? this.flipped,
       extraCounters: extraCounters ?? Map.of(this.extraCounters),
       seatColor: seatColor ?? this.seatColor,
+      artVisibility: artVisibility ?? this.artVisibility,
     );
   }
 
@@ -269,6 +273,7 @@ class OneViewSeat {
     'flipped': flipped,
     'extraCounters': extraCounters,
     'seatColor': seatColor.toARGB32(),
+    'artVisibility': artVisibility,
   };
 
   factory OneViewSeat.fromJson(Map<String, dynamic> json) => OneViewSeat(
@@ -311,6 +316,10 @@ class OneViewSeat {
     flipped: json['flipped'] as bool? ?? false,
     extraCounters: Map<String, int>.from(json['extraCounters'] as Map? ?? {}),
     seatColor: Color(json['seatColor'] as int),
+    artVisibility: ((json['artVisibility'] as num?)?.toDouble() ?? 0.24).clamp(
+      0.0,
+      0.45,
+    ),
   );
 
   static const Object _sentinel = Object();
@@ -515,6 +524,7 @@ class OneViewState {
   final bool started;
   final DateTime? startTime;
   final String? matchId;
+  final bool trackTurns;
   final String? activePlayerId;
   final DateTime? turnStartedAt;
   final OneViewSeatLayout layout;
@@ -528,6 +538,7 @@ class OneViewState {
     this.started = false,
     this.startTime,
     this.matchId,
+    this.trackTurns = false,
     this.activePlayerId,
     this.turnStartedAt,
     this.layout = OneViewSeatLayout.grid2x2,
@@ -565,6 +576,7 @@ class OneViewState {
     bool? started,
     Object? startTime = _sentinel,
     Object? matchId = _sentinel,
+    bool? trackTurns,
     Object? activePlayerId = _sentinel,
     Object? turnStartedAt = _sentinel,
     OneViewSeatLayout? layout,
@@ -582,6 +594,7 @@ class OneViewState {
               : startTime as DateTime?,
       matchId:
           identical(matchId, _sentinel) ? this.matchId : matchId as String?,
+      trackTurns: trackTurns ?? this.trackTurns,
       activePlayerId:
           identical(activePlayerId, _sentinel)
               ? this.activePlayerId
@@ -619,6 +632,7 @@ class OneViewState {
     'started': started,
     'startTime': startTime?.toIso8601String(),
     'matchId': matchId,
+    'trackTurns': trackTurns,
     'activePlayerId': activePlayerId,
     'turnStartedAt': turnStartedAt?.toIso8601String(),
     'layout': layout.name,
@@ -668,6 +682,7 @@ class OneViewState {
       started: started,
       startTime: DateTime.tryParse(json['startTime'] as String? ?? ''),
       matchId: json['matchId'] as String?,
+      trackTurns: json['trackTurns'] as bool? ?? false,
       activePlayerId: json['activePlayerId'] as String?,
       turnStartedAt: DateTime.tryParse(json['turnStartedAt'] as String? ?? ''),
       layout: layout ?? OneViewSeatLayout.defaultFor(seats.length),
@@ -967,6 +982,17 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
     _saveTable(state);
   }
 
+  void setTurnTracking(bool enabled) {
+    if (enabled == state.trackTurns) return;
+    _commit(
+      state.copyWith(
+        trackTurns: enabled,
+        turnStartedAt:
+            enabled && state.activePlayerId != null ? DateTime.now() : null,
+      ),
+    );
+  }
+
   void nextTurn() {
     if (_eligible(state).isEmpty) return;
     final from = _anchorIndex(state, state);
@@ -1014,7 +1040,7 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
         format: format,
         startingLife: life,
         maxPlayers: count,
-        attackSwipeEnabled: false,
+        attackSwipeEnabled: true,
       ),
       seats: const [],
       started: false,
@@ -1159,7 +1185,8 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
     if (!_canChangeIdentity(correction: correction)) return false;
     final partner = _trimmedOrNull(partnerCommanderName);
     final primary = _trimmedOrNull(commanderName);
-    if (partner != null && partner.toLowerCase() == primary?.toLowerCase()) {
+    if (partner != null &&
+        (primary == null || partner.toLowerCase() == primary.toLowerCase())) {
       return false;
     }
     if ((primary != seat.commanderName &&
@@ -1170,7 +1197,12 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
     }
     _replaceSeat(
       seat.copyWith(
-        commanderName: _trimmedOrNull(commanderName),
+        selectedDeckId:
+            primary == seat.commanderName &&
+                    partner == seat.partnerCommanderName
+                ? seat.selectedDeckId
+                : null,
+        commanderName: primary,
         commanderImageUrl: _trimmedOrNull(commanderImageUrl),
         partnerCommanderName: partner,
         partnerCommanderImageUrl:
@@ -1378,6 +1410,17 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
     );
   }
 
+  void setSeatAppearance(int index, {Color? color, double? visibility}) {
+    if (!_validSeat(index) || state.seats[index].isEmpty) return;
+    final seat = state.seats[index];
+    final next = visibility?.clamp(0.0, 0.45);
+    if ((color == null || color == seat.seatColor) &&
+        (next == null || next == seat.artVisibility)) {
+      return;
+    }
+    _replaceSeat(seat.copyWith(seatColor: color, artVisibility: next));
+  }
+
   void clearCommanderVisual(int seatIndex) {
     if (!_validSeat(seatIndex)) return;
     final seat = state.seats[seatIndex];
@@ -1389,7 +1432,12 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
     if (!_validSeat(seatIndex)) return;
     if (state.playHasBegun) return;
     final seat = state.seats[seatIndex];
-    if (seat.isEmpty || seat.isGuest) return;
+    if (seat.isEmpty ||
+        seat.isGuest ||
+        seat.playerId !=
+            _ref.read(profileRepositoryProvider).getProfile()?.playerId) {
+      return;
+    }
     _replaceSeat(
       seat.copyWith(
         selectedDeckId: null,
@@ -1689,7 +1737,8 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
           teamIndex: s.teamIndex,
           flipped: s.flipped,
           extraCounters: s.extraCounters,
-          seatColor: AppTheme.playerColor(i),
+          seatColor: s.seatColor,
+          artVisibility: s.artVisibility,
         ),
       );
     }
@@ -1806,7 +1855,6 @@ class OneViewNotifier extends StateNotifier<OneViewState> {
                 ...prior.snapshot!.toJson(),
                 'index': seat.index,
                 'flipped': seat.flipped,
-                'seatColor': seat.seatColor.toARGB32(),
               });
       final active = List.of(state.seats)..[seat.index] = restored;
       _commit(

@@ -62,13 +62,15 @@ class GameLobbyScreen extends ConsumerWidget {
                               context: context,
                               builder:
                                   (ctx) => AlertDialog(
+                                    scrollable: true,
                                     title: Text(l10n.oneViewSessionCorrupt),
                                     content: Text(
                                       status.message ??
                                           l10n.oneViewSessionSaveFailed,
                                     ),
+                                    actionsOverflowButtonSpacing: 8,
                                     actions: [
-                                      TextButton(
+                                      OutlinedButton(
                                         onPressed:
                                             () => Navigator.pop(ctx, false),
                                         child: Text(l10n.commonCancel),

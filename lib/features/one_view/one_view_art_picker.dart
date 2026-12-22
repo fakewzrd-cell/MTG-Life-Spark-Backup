@@ -73,6 +73,13 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
 
   void _onChanged(String query) {
     _debounce?.cancel();
+    ++_request;
+    setState(() {
+      _results = [];
+      _error = null;
+      _loading = query.trim().length >= 2;
+    });
+    if (!_loading) return;
     _debounce = Timer(
       const Duration(milliseconds: 400),
       () => _searchCards(query),
@@ -80,6 +87,7 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
   }
 
   Future<void> _searchCards(String query) async {
+    _debounce?.cancel();
     final l10n = AppLocalizations.of(context);
     final trimmed = query.trim();
     final request = ++_request;
@@ -137,7 +145,10 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
       oneViewProvider.select((s) => s.seats[widget.seatIndex]),
     );
     final localId = ref.read(profileRepositoryProvider).getProfile()?.playerId;
-    final canPickDeck = !seat.isGuest && seat.playerId == localId;
+    final canPickDeck =
+        !seat.isGuest &&
+        seat.playerId == localId &&
+        !ref.watch(oneViewProvider.select((s) => s.playHasBegun));
     final artUrl = seat.cardArtUrl;
     final artName =
         seat.artOverrideName ?? seat.commanderIdentity ?? seat.commanderName;
@@ -187,7 +198,7 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
               selected: true,
               onTap: null,
             ),
-          if (canPickDeck || hasArt)
+          if (canPickDeck || seat.artOverrideUrl != null)
             Divider(color: colors.borderSubtle, height: 24),
           if (canPickDeck)
             OneViewMenuAction(
@@ -195,7 +206,7 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
               label: l10n.oneViewCardArtUseDeck,
               onTap: () => Navigator.pop(context, true),
             ),
-          if (hasArt)
+          if (seat.artOverrideUrl != null)
             OneViewMenuAction(
               icon: Icons.hide_image_outlined,
               label: l10n.oneViewCardArtRemove,

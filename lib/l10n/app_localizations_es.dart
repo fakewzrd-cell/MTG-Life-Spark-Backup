@@ -522,11 +522,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get oneViewCommanderDamageLabel => 'Daño de comandante';
 
   @override
+  String get oneViewTrackTurns => 'Seguir turnos';
+
+  @override
+  String get oneViewTrackTurnsHint =>
+      'Resalta al jugador activo y muestra los controles de turno.';
+
+  @override
   String get oneViewAttackSwipe => 'Arrastrar para hacer daño';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      'Arrastra desde tu carta sobre uno o más jugadores y toca cada carta una vez por punto.';
+      'Mantén pulsado tu total de vidas hasta ver el círculo. Arrastra sobre tus rivales y suelta o vuelve a tu asiento para cancelar. Toca cada objetivo una vez por punto.';
 
   @override
   String get oneViewAttackDamage => 'Daño';
@@ -660,8 +667,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get oneViewIdentityTitle => 'Comandantes';
 
   @override
+  String get oneViewSeatColor => 'Color del asiento';
+
+  @override
+  String oneViewColorNumber(int number) {
+    return 'Color $number';
+  }
+
+  @override
+  String get oneViewArtVisibility => 'Visibilidad del arte';
+
+  @override
   String get oneViewIdentityBody =>
-      'Nombra los comandantes de este asiento. El arte de la carta va aparte. Los mazos locales siguen en el perfil de este teléfono.';
+      'Busca en Scryfall y elige un comandante y, si hace falta, un compañero compatible. La selección guardada funciona sin conexión. El arte del asiento va aparte.';
+
+  @override
+  String get oneViewIdentityIncompatible =>
+      'Estos comandantes no pueden ir juntos. Elige un compañero compatible.';
 
   @override
   String get oneViewIdentityPrimary => 'Comandante';
@@ -694,7 +716,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get oneViewIdentityPartnerLocked =>
-      'Ya hay daño de compañero anotado, así que no se puede borrar el comandante compañero.';
+      'No puedes cambiar ni quitar un comandante con daño registrado.';
 
   @override
   String get oneViewLeaveSeat => 'Salir de la partida';

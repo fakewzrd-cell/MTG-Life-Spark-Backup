@@ -483,20 +483,6 @@ class _GameplayToggles extends StatelessWidget {
                   config.copyWith(attackSwipeEnabled: v),
                 ),
           ),
-          _tile(
-            context,
-            title: l10n.hostToggleTurnTimer,
-            subtitle: l10n.hostToggleTurnTimerSubtitle,
-            value: config.trackTurnDuration,
-            onChanged:
-                (v) => notifier.updateConfig(
-                  config.copyWith(
-                    trackTurnDuration: v,
-                    turnTimeLimitSeconds:
-                        v ? config.turnTimeLimitSeconds : null,
-                  ),
-                ),
-          ),
         ],
       ),
     );

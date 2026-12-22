@@ -65,16 +65,17 @@ void main() {
     final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
     list.position.jumpTo(list.position.maxScrollExtent);
     await tester.pump();
-    final timer = tester.getRect(
+    expect(find.text('Turn timer'), findsNothing);
+    final attack = tester.getRect(
       find.ancestor(
-        of: find.text('Turn timer'),
+        of: find.text('Drag to deal damage'),
         matching: find.byType(SwitchListTile),
       ),
     );
     final start = tester.getRect(find.text('Start table'));
     // The final collapsed group scrolls clear of the start bar.
-    expect(timer.bottom, lessThanOrEqualTo(start.top + 1));
-    expect(start.top - timer.bottom, lessThan(40));
+    expect(attack.bottom, lessThanOrEqualTo(start.top + 1));
+    expect(start.top - attack.bottom, lessThan(40));
     expect(tester.takeException(), isNull);
   });
 }

@@ -7,6 +7,14 @@ import '../game/widgets/game_modal_chrome.dart';
 
 /// Typography and transitions scoped to the shared-phone flow.
 abstract final class OneViewChrome {
+  static ButtonStyle destructiveAction(BuildContext context) {
+    final colors = AppColorTokens.of(context);
+    return FilledButton.styleFrom(
+      backgroundColor: colors.error,
+      foregroundColor: colors.onError,
+    );
+  }
+
   static TextStyle dialogTitleStyle(BuildContext context) =>
       GameModalChrome.dialogTitleStyle(context).copyWith(fontSize: 24);
   static TextStyle menuLabelStyle(BuildContext context, {Color? color}) =>
@@ -63,7 +71,7 @@ class OneViewMenuDialog extends StatelessWidget {
         titleWidget ??
         Text(title!, style: OneViewChrome.dialogTitleStyle(context)),
     maxWidth: maxWidth,
-    headerLeadingInset: 16,
+    headerLeadingInset: 24,
     expandBody: expandBody,
     child: child,
   );

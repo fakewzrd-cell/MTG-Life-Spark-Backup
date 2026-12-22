@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 /// How claimed seats share the One View table.
 ///
 /// The table menu picks one of [optionsFor] the current player count.
@@ -121,9 +123,8 @@ class SeatCol extends SeatSplit {
 
 /// True when [seatIndex] sits in the top half, so that player faces the far edge.
 bool oneViewSeatUpsideDown(SeatSplit split, int seatIndex) {
-  final band = _seatBand(split, seatIndex, 0, 1);
-  if (band == null) return false;
-  return oneViewBandUpsideDown(band.$1, band.$2);
+  final bounds = oneViewSeatBounds(split, seatIndex);
+  return bounds != null && oneViewBandUpsideDown(bounds.top, bounds.bottom);
 }
 
 /// True when a seat dialog should rotate so it faces that player.
@@ -141,33 +142,32 @@ bool oneViewSeatFacesDown({
 /// A band is the far side when its midpoint is above the middle of the table.
 bool oneViewBandUpsideDown(double start, double end) => (start + end) / 2 < 0.5;
 
-(double, double)? _seatBand(
+/// Fractional table bounds before card padding or player-facing rotation.
+Rect? oneViewSeatBounds(
   SeatSplit split,
-  int seatIndex,
-  double start,
-  double end,
-) {
+  int seatIndex, [
+  Rect bounds = const Rect.fromLTWH(0, 0, 1, 1),
+]) {
   switch (split) {
     case SeatLeaf(:final index):
-      if (index == seatIndex) return (start, end);
-      return null;
-    case SeatRow(:final children):
-      for (final child in children) {
-        final band = _seatBand(child, seatIndex, start, end);
-        if (band != null) return band;
-      }
-      return null;
-    case SeatCol(:final children):
-      final count = children.length;
-      if (count == 0) return null;
-      for (var i = 0; i < count; i++) {
-        final band = _seatBand(
+      return index == seatIndex ? bounds : null;
+    case SeatRow(:final children) || SeatCol(:final children):
+      if (children.isEmpty) return null;
+      final row = split is SeatRow;
+      final width = row ? bounds.width / children.length : bounds.width;
+      final height = row ? bounds.height : bounds.height / children.length;
+      for (var i = 0; i < children.length; i++) {
+        final seat = oneViewSeatBounds(
           children[i],
           seatIndex,
-          start + (end - start) * i / count,
-          start + (end - start) * (i + 1) / count,
+          Rect.fromLTWH(
+            bounds.left + (row ? i * width : 0),
+            bounds.top + (row ? 0 : i * height),
+            width,
+            height,
+          ),
         );
-        if (band != null) return band;
+        if (seat != null) return seat;
       }
       return null;
   }

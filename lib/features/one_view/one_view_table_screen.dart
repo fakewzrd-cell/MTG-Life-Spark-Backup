@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 
@@ -26,6 +27,7 @@ import '../../shared/utils/app_router.dart';
 import '../../shared/utils/game_haptics.dart';
 import '../../ui/theme/app_color_tokens.dart';
 import '../../ui/tokens/font_tokens.dart';
+import '../../ui/tokens/color_tokens.dart';
 import '../../ui/tokens/layout_tokens.dart';
 import '../../ui/tokens/motion_tokens.dart';
 import '../../ui/tokens/opacity_tokens.dart';
@@ -42,6 +44,25 @@ import 'one_view_xp_claim_ui.dart';
 import 'one_view_qr_scanner.dart';
 import 'one_view_chrome.dart';
 
+double _hubSize(int count) => switch (count) {
+  2 => 64,
+  3 || 4 => 56,
+  _ => 48,
+};
+
+/// Only seats meeting the hub halfway along an edge need extra clearance.
+/// Mirror the space so the life total stays centered even after a flip.
+EdgeInsets _hubInsets(SeatSplit split, int count, int index) {
+  if (count <= 1) return EdgeInsets.zero;
+  final bounds = oneViewSeatBounds(split, index);
+  if (bounds == null) return EdgeInsets.zero;
+  final clearance = _hubSize(count) / 2 - LayoutTokens.gr0 + 4;
+  return EdgeInsets.symmetric(
+    horizontal: (bounds.center.dy - 0.5).abs() < 0.001 ? clearance : 0,
+    vertical: (bounds.center.dx - 0.5).abs() < 0.001 ? clearance : 0,
+  );
+}
+
 /// Shared-phone tabletop: life +/- , claim, center tools.
 /// Far-side seats turn 180° so the player across the table can read them.
 class OneViewTableScreen extends ConsumerStatefulWidget {
@@ -56,6 +77,8 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
   TableToolAnnouncement? _diceAnnouncement;
   final List<GlobalKey> _seatCardKeys = [];
   ({int from, List<int> targets, bool faceDown})? _attack;
+  final _boardKey = GlobalKey();
+  Offset? _tip;
   int? _dragPointer;
   int? _dragFrom;
   Offset? _dragOrigin;
@@ -166,20 +189,6 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     OneViewOrientation.lockForTable(size);
   }
 
-  /// Keep the hub on a seam, not on top of a life total.
-  /// One seat has no seam, so the hub sits low.
-  Alignment _hubAlignment(int seatCount) {
-    if (seatCount <= 1) return const Alignment(0, 0.72);
-    return Alignment.center;
-  }
-
-  /// Full tables have a smaller gap, so the hub shrinks with the crowd.
-  double _hubSize(int seatCount) {
-    if (seatCount <= 2) return 64;
-    if (seatCount <= 4) return 56;
-    return 48;
-  }
-
   bool _ending = false;
 
   Future<void> _leave() async {
@@ -198,14 +207,17 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
       context: context,
       builder:
           (ctx) => AlertDialog(
+            scrollable: true,
             title: Text(l10n.oneViewAbandonTable),
             content: Text(l10n.oneViewAbandonTableBody),
+            actionsOverflowButtonSpacing: 8,
             actions: [
-              TextButton(
+              OutlinedButton(
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(l10n.commonCancel),
               ),
               FilledButton(
+                style: OneViewChrome.destructiveAction(context),
                 onPressed: () => Navigator.pop(ctx, true),
                 child: Text(l10n.oneViewAbandonTable),
               ),
@@ -232,10 +244,12 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
         context: context,
         builder:
             (ctx) => AlertDialog(
+              scrollable: true,
               title: Text(l10n.oneViewEndTableTitle),
               content: Text(l10n.oneViewEndTableBody),
+              actionsOverflowButtonSpacing: 8,
               actions: [
-                TextButton(
+                OutlinedButton(
                   onPressed: () => Navigator.pop(ctx, false),
                   child: Text(l10n.commonCancel),
                 ),
@@ -269,8 +283,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     OneViewFinalizationResult result;
     try {
       String? winnerPlayerId;
-      final matchId =
-          oneView.matchId ?? (throw StateError('Missing match ID'));
+      final matchId = oneView.matchId ?? (throw StateError('Missing match ID'));
       final existing = await ref
           .read(oneViewFinalizationServiceProvider)
           .load(matchId);
@@ -310,7 +323,10 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
       try {
         final box = await Hive.openBox<String>('oneViewOutgoingXp');
         for (final claim in result.journal.claims) {
-          await box.put('${result.journal.matchId}:${claim.playerId}', claim.payload);
+          await box.put(
+            '${result.journal.matchId}:${claim.playerId}',
+            claim.payload,
+          );
         }
       } catch (error) {
         debugPrint('One View outgoing XP history unavailable: $error');
@@ -340,9 +356,9 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
         SnackBar(content: Text(l10n.oneViewMatchRecorded(result.recordedXp))),
       );
     } else if (result.journal.neutral) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.oneViewMatchRecordedNeutral)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.oneViewMatchRecordedNeutral)));
     }
 
     final notifier = ref.read(oneViewProvider.notifier);
@@ -375,6 +391,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           (ctx) => StatefulBuilder(
             builder: (dialogContext, setDialogState) {
               return AlertDialog(
+                scrollable: true,
                 title: Text(l10n.oneViewRematch),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -385,15 +402,15 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                       contentPadding: EdgeInsets.zero,
                       value: keepLayout,
                       onChanged:
-                          (value) => setDialogState(
-                            () => keepLayout = value ?? true,
-                          ),
+                          (value) =>
+                              setDialogState(() => keepLayout = value ?? true),
                       title: Text(l10n.oneViewRematchKeepLayout),
                     ),
                   ],
                 ),
+                actionsOverflowButtonSpacing: 8,
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                     onPressed: () => Navigator.pop(dialogContext),
                     child: Text(
                       allowSkip
@@ -432,10 +449,12 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
               context: ctx,
               builder:
                   (confirmCtx) => AlertDialog(
+                    scrollable: true,
                     title: Text(l10n.oneViewPickWinnerOverrideTitle),
                     content: Text(l10n.oneViewPickWinnerOverrideBody),
+                    actionsOverflowButtonSpacing: 8,
                     actions: [
-                      TextButton(
+                      OutlinedButton(
                         onPressed: () => Navigator.pop(confirmCtx, false),
                         child: Text(l10n.commonCancel),
                       ),
@@ -489,7 +508,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                 label: l10n.oneViewPickWinnerSkip,
                 onTap: () => choose(null),
               ),
-              TextButton(
+              OutlinedButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(l10n.commonCancel),
               ),
@@ -510,6 +529,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
   }
 
   void _clearAttackDrag() {
+    _tip = null;
     _dragPointer = null;
     _dragFrom = null;
     _dragOrigin = null;
@@ -528,16 +548,44 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
         _diceAnnouncement != null) {
       return;
     }
+    final from = _seatAt(event.position, centerOnly: true);
+    if (from == null ||
+        table.seats[from].eliminationReason(table.config) != null) {
+      return;
+    }
     _dragPointer = event.pointer;
     _dragOrigin = event.position;
-    _dragFrom = _seatAt(event.position, centerOnly: true);
+    _dragFrom = from;
+  }
+
+  void _armAttack(int index, Offset start) {
+    if (_dragFrom != index || _dragOrigin != start || _tip != null) return;
+    context.gameHapticMedium();
+    setState(() => _tip = start);
+  }
+
+  Widget _attackArrow(Color color) {
+    final board = _boardKey.currentContext!.findRenderObject()! as RenderBox;
+    return IgnorePointer(
+      child: CustomPaint(
+        key: const ValueKey('attack-arrow'),
+        painter: _AttackArrowPainter(
+          board.globalToLocal(_dragOrigin!),
+          board.globalToLocal(_tip!),
+          color,
+        ),
+      ),
+    );
   }
 
   void _onTablePointerMove(PointerMoveEvent event) {
     if (event.pointer != _dragPointer) return;
     final from = _dragFrom;
     final origin = _dragOrigin;
-    if (from == null || origin == null || _attack != null) return;
+    if (_tip == null || from == null || origin == null || _attack != null) {
+      return;
+    }
+    setState(() => _tip = event.position);
     final traveled =
         (event.position - origin).distance >= oneViewAttackMinTravel;
     if (!traveled && _dragSamples.isEmpty) return;
@@ -572,13 +620,13 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     final from = _dragFrom;
     final origin = _dragOrigin;
     final samples = List<int?>.of(_dragSamples);
-    final marked = _dragHover != null || _dragReached.isNotEmpty;
+    final marked = _tip != null;
     _clearAttackDrag();
     void settle() {
       if (marked && mounted) setState(() {});
     }
 
-    if (from == null || origin == null || _attack != null) {
+    if (!marked || from == null || origin == null || _attack != null) {
       settle();
       return;
     }
@@ -600,15 +648,8 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     bool claimed(int index) =>
         seats[index].isClaimed &&
         seats[index].eliminationReason(table.config) == null;
-    // Samples exist only after the finger has already traveled far enough.
-    // Ending back on your own card must still count the players you crossed.
-    final alongThePath = oneViewAttackTargets(
-      from: from,
-      samples: samples,
-      seatCount: seats.length,
-      isClaimed: claimed,
-    );
-    if (!traveled && alongThePath.isEmpty) {
+    // Returning to the source cancels the entire selection.
+    if (release == from || (!traveled && samples.isEmpty)) {
       settle();
       return;
     }
@@ -652,7 +693,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
 
   void _onTablePointerCancel(PointerCancelEvent event) {
     if (event.pointer != _dragPointer) return;
-    final marked = _dragHover != null || _dragReached.isNotEmpty;
+    final marked = _tip != null;
     _clearAttackDrag();
     if (marked && mounted) setState(() {});
   }
@@ -664,7 +705,8 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     required bool centerOnly,
     bool includeEmpty = false,
   }) {
-    final seats = ref.read(oneViewProvider).seats;
+    final table = ref.read(oneViewProvider);
+    final seats = table.seats;
     final count = math.min(seats.length, _seatCardKeys.length);
     for (var i = 0; i < count; i++) {
       if (!includeEmpty && !seats[i].isClaimed) continue;
@@ -675,7 +717,10 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
       final local = render.globalToLocal(global);
       final rect =
           centerOnly
-              ? oneViewAttackCenter(render.size)
+              ? oneViewAttackCenter(
+                render.size,
+                hub: _hubInsets(table.layout.split, seats.length, i),
+              )
               : Offset.zero & render.size;
       if (rect.contains(local)) return i;
     }
@@ -761,6 +806,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           child: SafeArea(
             maintainBottomViewPadding: true,
             child: Stack(
+              key: _boardKey,
               fit: StackFit.expand,
               children: [
                 Listener(
@@ -773,8 +819,10 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                     layout: state.layout,
                     teamsEnabled: state.config.teamsEnabled,
                     config: state.config,
-                    activePlayerId: state.activePlayerId,
-                    turnStartedAt: state.turnStartedAt,
+                    activePlayerId:
+                        state.trackTurns ? state.activePlayerId : null,
+                    turnStartedAt:
+                        state.trackTurns ? state.turnStartedAt : null,
                     cardKeys: _seatCardKeys,
                     attackHover: _dragHover,
                     attackReached: _dragReached,
@@ -784,13 +832,22 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                     },
                   ),
                 ),
-                Align(
-                  alignment: _hubAlignment(state.seats.length),
-                  child: _CenterHub(
-                    size: _hubSize(state.seats.length),
-                    onOpen: () => _showHubMenu(l10n),
+                // With no seam, keep the menu clear of both the footer
+                // and the lower life button regardless of seat rotation.
+                Padding(
+                  padding: EdgeInsets.all(state.seats.length == 1 ? 20 : 0),
+                  child: Align(
+                    alignment:
+                        state.seats.length == 1
+                            ? Alignment.bottomRight
+                            : Alignment.center,
+                    child: _CenterHub(
+                      size: _hubSize(state.seats.length),
+                      onOpen: () => _showHubMenu(l10n),
+                    ),
                   ),
                 ),
+                if (_tip != null) _attackArrow(colors.primaryAccent),
                 if (_diceAnnouncement != null)
                   Positioned.fill(
                     child: OneViewDiceOverlay(
@@ -1005,382 +1062,434 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
   Future<void> _showSeatTools(int index, OneViewSeat seat) async {
     final l10n = AppLocalizations.of(context);
     final table = ref.read(oneViewProvider);
-    final layout =
-        table.layout.fits(table.seats.length)
-            ? table.layout
-            : OneViewSeatLayout.defaultFor(table.seats.length);
-    final faceDown = oneViewSeatUpsideDown(layout.split, index) != seat.flipped;
-    await showOneViewDialog<void>(
+    final faceDown = oneViewSeatFacesDown(
+      layout: table.layout,
+      seatCount: table.seats.length,
+      seatIndex: index,
+      flipped: seat.flipped,
+    );
+    var tab = 0;
+    // Open follow-up routes from the table, never from a closing dialog.
+    final next = await showOneViewDialog<Future<void> Function()>(
       context: context,
       builder: (ctx) {
         return RotatedBox(
           quarterTurns: faceDown ? 2 : 0,
-          child: Consumer(
-            builder: (context, ref, _) {
-              final live = ref.watch(
-                oneViewProvider.select(
-                  (s) => s.seats.firstWhere((x) => x.index == index),
-                ),
-              );
-              final table = ref.watch(oneViewProvider);
-              final allSeats = table.seats;
-              final colors = AppColorTokens.of(context);
-              final notifier = ref.read(oneViewProvider.notifier);
-              final others = allSeats.where(
-                (s) => s.index != index && s.isClaimed,
-              );
-              final commanderEnabled = table.commanderDamageEnabled;
-              return OneViewMenuDialog(
-                maxWidth: 560,
-                titleWidget: Text(
-                  live.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: OneViewChrome.dialogTitleStyle(context),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SeatMenuLabel(l10n.oneViewMenuCounters),
-                    _SeatCounterRow(
-                      label: l10n.oneViewPoisonLabel,
-                      value: live.poison,
-                      lethal: live.poison >= GameConstants.poisonKo,
-                      minusLabel: l10n.oneViewPoisonMinus,
-                      plusLabel: l10n.oneViewPoisonPlus,
-                      onMinus: () => notifier.adjustPoison(index, -1),
-                      onPlus: () => notifier.adjustPoison(index, 1),
-                    ),
-                    if (commanderEnabled) ...[
-                      const SizedBox(height: LayoutTokens.gr4),
-                      _SeatMenuLabel(l10n.oneViewCommanderDamageLabel),
-                      if (others.isEmpty && table.departed.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            top: LayoutTokens.gr1,
-                            bottom: LayoutTokens.gr2,
+          child: StatefulBuilder(
+            builder:
+                (_, changeTab) => Consumer(
+                  builder: (context, ref, _) {
+                    final table = ref.watch(oneViewProvider);
+                    final allSeats = table.seats;
+                    final live = allSeats[index];
+                    final colors = AppColorTokens.of(context);
+                    final notifier = ref.read(oneViewProvider.notifier);
+                    final others = allSeats.where(
+                      (s) => s.index != index && s.isClaimed,
+                    );
+                    final commanderEnabled = table.commanderDamageEnabled;
+                    return OneViewMenuDialog(
+                      key: ValueKey(tab),
+                      maxWidth: 560,
+                      titleWidget: Text(
+                        live.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: OneViewChrome.dialogTitleStyle(context),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _SeatTabs(
+                            selected: tab,
+                            onSelect: (value) => changeTab(() => tab = value),
                           ),
-                          child: Text(
-                            l10n.oneViewCommanderDamageEmpty,
-                            style: OneViewChrome.dialogBodyStyle(context),
-                          ),
-                        )
-                      else
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight:
-                                allSeats.length >= 5
-                                    ? math.min(
-                                      216,
-                                      MediaQuery.sizeOf(context).height * 0.3,
-                                    )
-                                    : double.infinity,
-                          ),
-                          child: SingleChildScrollView(
-                            primary: false,
-                            child: Column(
-                              children: [
-                                for (final from in others) ...[
-                                  _SeatCounterRow(
-                                    label: from.displayName,
-                                    portraitUrl: from.cardArtUrl,
-                                    showPortrait: true,
-                                    value:
-                                        live.commanderDamageFrom[from.index] ??
-                                        0,
-                                    lethal:
-                                        (live.commanderDamageFrom[from.index] ??
-                                            0) >=
-                                        GameConstants.commanderDamageKo,
-                                    minusLabel: l10n.lifeA11yDecrease,
-                                    plusLabel: l10n.lifeA11yIncrease,
-                                    onMinus:
-                                        () => notifier.adjustCommanderDamage(
-                                          targetSeatIndex: index,
-                                          fromSeatIndex: from.index,
-                                          delta: -1,
-                                        ),
-                                    onPlus:
-                                        () => notifier.adjustCommanderDamage(
-                                          targetSeatIndex: index,
-                                          fromSeatIndex: from.index,
-                                          delta: 1,
-                                        ),
-                                  ),
-                                  if (from.hasPartner ||
-                                      (live.partnerDamageFrom[from.index] ??
-                                              0) >
-                                          0)
-                                    _SeatCounterRow(
-                                      label:
-                                          from.partnerCommanderName ??
-                                          l10n.oneViewAttackPartner,
-                                      portraitUrl:
-                                          from.partnerCommanderImageUrl,
-                                      showPortrait: true,
-                                      value:
-                                          live.partnerDamageFrom[from.index] ??
-                                          0,
-                                      lethal:
-                                          (live.partnerDamageFrom[from.index] ??
-                                              0) >=
-                                          GameConstants.commanderDamageKo,
-                                      minusLabel: l10n.lifeA11yDecrease,
-                                      plusLabel: l10n.lifeA11yIncrease,
-                                      onMinus:
-                                          () => notifier.adjustCommanderDamage(
-                                            targetSeatIndex: index,
-                                            fromSeatIndex: from.index,
-                                            delta: -1,
-                                            fromPartner: true,
-                                          ),
-                                      onPlus:
-                                          () => notifier.adjustCommanderDamage(
-                                            targetSeatIndex: index,
-                                            fromSeatIndex: from.index,
-                                            delta: 1,
-                                            fromPartner: true,
-                                          ),
-                                    ),
-                                ],
-                                for (final departed in table.departed) ...[
-                                  _SeatCounterRow(
-                                    label: l10n.oneViewDepartedDamage(
-                                      departed.username,
-                                    ),
-                                    value:
-                                        live.departedCommanderDamageFrom[departed
-                                            .playerId] ??
-                                        0,
-                                    lethal:
-                                        (live.departedCommanderDamageFrom[departed
-                                                .playerId] ??
-                                            0) >=
-                                        GameConstants.commanderDamageKo,
-                                    minusLabel: l10n.lifeA11yDecrease,
-                                    plusLabel: l10n.lifeA11yIncrease,
-                                    onMinus:
-                                        () => notifier
-                                            .adjustDepartedCommanderDamage(
-                                              targetSeatIndex: index,
-                                              fromPlayerId: departed.playerId,
-                                              delta: -1,
-                                            ),
-                                    onPlus:
-                                        () => notifier
-                                            .adjustDepartedCommanderDamage(
-                                              targetSeatIndex: index,
-                                              fromPlayerId: departed.playerId,
-                                              delta: 1,
-                                            ),
-                                  ),
-                                  if (departed.hasPartner ||
-                                      live.sourceHasPartnerDamage(
-                                        departed.playerId,
-                                      ))
-                                    _SeatCounterRow(
-                                      label:
-                                          departed.partnerCommanderName ??
-                                          l10n.oneViewAttackPartner,
-                                      value:
-                                          live.departedPartnerDamageFrom[departed
-                                              .playerId] ??
-                                          0,
-                                      lethal:
-                                          (live.departedPartnerDamageFrom[departed
-                                                  .playerId] ??
-                                              0) >=
-                                          GameConstants.commanderDamageKo,
-                                      minusLabel: l10n.lifeA11yDecrease,
-                                      plusLabel: l10n.lifeA11yIncrease,
-                                      onMinus:
-                                          () => notifier
-                                              .adjustDepartedCommanderDamage(
-                                                targetSeatIndex: index,
-                                                fromPlayerId: departed.playerId,
-                                                delta: -1,
-                                                fromPartner: true,
-                                              ),
-                                      onPlus:
-                                          () => notifier
-                                              .adjustDepartedCommanderDamage(
-                                                targetSeatIndex: index,
-                                                fromPlayerId: departed.playerId,
-                                                delta: 1,
-                                                fromPartner: true,
-                                              ),
-                                    ),
-                                ],
-                              ],
+                          const SizedBox(height: 16),
+                          if (tab == 0) ...[
+                            _SeatCounterRow(
+                              label: l10n.oneViewPoisonLabel,
+                              value: live.poison,
+                              lethal: live.poison >= GameConstants.poisonKo,
+                              minusLabel: l10n.oneViewPoisonMinus,
+                              plusLabel: l10n.oneViewPoisonPlus,
+                              onMinus: () => notifier.adjustPoison(index, -1),
+                              onPlus: () => notifier.adjustPoison(index, 1),
                             ),
-                          ),
-                        ),
-                    ],
-                    const SizedBox(height: LayoutTokens.gr3),
-                    _SeatMenuLabel(l10n.oneViewMenuSeat),
-                    OneViewMenuAction(
-                      icon: Icons.rotate_right_rounded,
-                      label: l10n.cardViewerFlip,
-                      onTap: () {
-                        notifier.rotateSeat(index);
-                        Navigator.pop(ctx);
-                      },
-                    ),
-                    OneViewMenuAction(
-                      icon: Icons.add_circle_outline_rounded,
-                      label: l10n.dialsAddCounterTitle,
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        await _showExtraCounters(index, faceDown);
-                      },
-                    ),
-                    OneViewMenuAction(
-                      icon: Icons.edit_outlined,
-                      label: l10n.oneViewRename,
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        await _renameSeat(index, faceDown: faceDown);
-                      },
-                    ),
-                    OneViewMenuAction(
-                      icon: Icons.image_outlined,
-                      label: l10n.oneViewCardArt,
-                      detail: live.commanderIdentity,
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        await showOneViewArtPicker(context, ref, index);
-                      },
-                    ),
-                    OneViewMenuAction(
-                      icon: Icons.shield_outlined,
-                      label: l10n.oneViewIdentityTitle,
-                      detail: live.commanderIdentity,
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        await showOneViewIdentitySheet(context, ref, index);
-                      },
-                    ),
-                    if (!live.isGuest &&
-                        live.playerId ==
-                            ref
-                                .read(profileRepositoryProvider)
-                                .getProfile()
-                                ?.playerId &&
-                        !table.playHasBegun)
-                      OneViewMenuAction(
-                        icon: Icons.style_outlined,
-                        label: l10n.oneViewChangeDeck,
-                        onTap: () async {
-                          Navigator.pop(ctx);
-                          await showOneViewDeckPicker(context, ref, index);
-                        },
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: LayoutTokens.gr2,
-                      ),
-                      child: Divider(height: 1, color: colors.borderSubtle),
-                    ),
-                    if (table.playHasBegun)
-                      OneViewMenuAction(
-                        icon: Icons.logout_rounded,
-                        label: l10n.oneViewLeaveSeat,
-                        color: colors.error,
-                        onTap: () async {
-                          final confirmed = await showOneViewDialog<bool>(
-                            context: context,
-                            builder:
-                                (dialogContext) => _faceSeat(
-                                  index,
-                                  AlertDialog(
-                                    title: Text(l10n.oneViewLeaveSeat),
-                                    content: Text(
-                                      l10n.oneViewLeaveSeatBody(
-                                        live.displayName,
-                                      ),
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed:
-                                            () => Navigator.pop(
-                                              dialogContext,
-                                              false,
-                                            ),
-                                        child: Text(l10n.commonCancel),
-                                      ),
-                                      FilledButton(
-                                        onPressed:
-                                            () => Navigator.pop(
-                                              dialogContext,
-                                              true,
-                                            ),
-                                        child: Text(l10n.oneViewLeaveSeat),
-                                      ),
-                                    ],
+                            if (commanderEnabled) ...[
+                              const SizedBox(height: LayoutTokens.gr4),
+                              _SeatMenuLabel(l10n.oneViewCommanderDamageLabel),
+                              if (others.isEmpty && table.departed.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: LayoutTokens.gr1,
+                                    bottom: LayoutTokens.gr2,
                                   ),
-                                ),
-                          );
-                          if (confirmed == true && ctx.mounted) {
-                            notifier.leaveSeat(index);
-                            Navigator.pop(ctx);
-                          }
-                        },
-                      ),
-                    OneViewMenuAction(
-                      icon: Icons.person_off_outlined,
-                      label: l10n.oneViewClearSeat,
-                      color: colors.error,
-                      onTap: () async {
-                        final confirmed = await showOneViewDialog<bool>(
-                          context: context,
-                          builder:
-                              (dialogContext) => _faceSeat(
-                                index,
-                                AlertDialog(
-                                  title: Text(l10n.oneViewClearSeat),
-                                  content: Text(
-                                    table.playHasBegun
-                                        ? l10n.oneViewClearSeatMistakeBody
-                                        : l10n.oneViewRemoveSeatBody(
-                                          live.displayName,
+                                  child: Text(
+                                    l10n.oneViewCommanderDamageEmpty,
+                                    style: OneViewChrome.dialogBodyStyle(
+                                      context,
+                                    ),
+                                  ),
+                                )
+                              else
+                                Column(
+                                  children: [
+                                    for (final from in others) ...[
+                                      _SeatCounterRow(
+                                        label: from.displayName,
+                                        portraitUrl: from.cardArtUrl,
+                                        showPortrait: true,
+                                        value:
+                                            live.commanderDamageFrom[from
+                                                .index] ??
+                                            0,
+                                        lethal:
+                                            (live.commanderDamageFrom[from
+                                                    .index] ??
+                                                0) >=
+                                            GameConstants.commanderDamageKo,
+                                        minusLabel: l10n.lifeA11yDecrease,
+                                        plusLabel: l10n.lifeA11yIncrease,
+                                        onMinus:
+                                            () =>
+                                                notifier.adjustCommanderDamage(
+                                                  targetSeatIndex: index,
+                                                  fromSeatIndex: from.index,
+                                                  delta: -1,
+                                                ),
+                                        onPlus:
+                                            () =>
+                                                notifier.adjustCommanderDamage(
+                                                  targetSeatIndex: index,
+                                                  fromSeatIndex: from.index,
+                                                  delta: 1,
+                                                ),
+                                      ),
+                                      if (from.hasPartner ||
+                                          (live.partnerDamageFrom[from.index] ??
+                                                  0) >
+                                              0)
+                                        _SeatCounterRow(
+                                          label:
+                                              from.partnerCommanderName ??
+                                              l10n.oneViewAttackPartner,
+                                          portraitUrl:
+                                              from.partnerCommanderImageUrl,
+                                          showPortrait: true,
+                                          value:
+                                              live.partnerDamageFrom[from
+                                                  .index] ??
+                                              0,
+                                          lethal:
+                                              (live.partnerDamageFrom[from
+                                                      .index] ??
+                                                  0) >=
+                                              GameConstants.commanderDamageKo,
+                                          minusLabel: l10n.lifeA11yDecrease,
+                                          plusLabel: l10n.lifeA11yIncrease,
+                                          onMinus:
+                                              () => notifier
+                                                  .adjustCommanderDamage(
+                                                    targetSeatIndex: index,
+                                                    fromSeatIndex: from.index,
+                                                    delta: -1,
+                                                    fromPartner: true,
+                                                  ),
+                                          onPlus:
+                                              () => notifier
+                                                  .adjustCommanderDamage(
+                                                    targetSeatIndex: index,
+                                                    fromSeatIndex: from.index,
+                                                    delta: 1,
+                                                    fromPartner: true,
+                                                  ),
                                         ),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed:
-                                          () => Navigator.pop(
-                                            dialogContext,
-                                            false,
-                                          ),
-                                      child: Text(l10n.commonCancel),
-                                    ),
-                                    FilledButton(
-                                      onPressed:
-                                          () => Navigator.pop(
-                                            dialogContext,
-                                            true,
-                                          ),
-                                      child: Text(l10n.oneViewClearSeat),
-                                    ),
+                                    ],
+                                    for (final departed in table.departed) ...[
+                                      _SeatCounterRow(
+                                        label: l10n.oneViewDepartedDamage(
+                                          departed.username,
+                                        ),
+                                        value:
+                                            live.departedCommanderDamageFrom[departed
+                                                .playerId] ??
+                                            0,
+                                        lethal:
+                                            (live.departedCommanderDamageFrom[departed
+                                                    .playerId] ??
+                                                0) >=
+                                            GameConstants.commanderDamageKo,
+                                        minusLabel: l10n.lifeA11yDecrease,
+                                        plusLabel: l10n.lifeA11yIncrease,
+                                        onMinus:
+                                            () => notifier
+                                                .adjustDepartedCommanderDamage(
+                                                  targetSeatIndex: index,
+                                                  fromPlayerId:
+                                                      departed.playerId,
+                                                  delta: -1,
+                                                ),
+                                        onPlus:
+                                            () => notifier
+                                                .adjustDepartedCommanderDamage(
+                                                  targetSeatIndex: index,
+                                                  fromPlayerId:
+                                                      departed.playerId,
+                                                  delta: 1,
+                                                ),
+                                      ),
+                                      if (departed.hasPartner ||
+                                          live.sourceHasPartnerDamage(
+                                            departed.playerId,
+                                          ))
+                                        _SeatCounterRow(
+                                          label:
+                                              departed.partnerCommanderName ??
+                                              l10n.oneViewAttackPartner,
+                                          value:
+                                              live.departedPartnerDamageFrom[departed
+                                                  .playerId] ??
+                                              0,
+                                          lethal:
+                                              (live.departedPartnerDamageFrom[departed
+                                                      .playerId] ??
+                                                  0) >=
+                                              GameConstants.commanderDamageKo,
+                                          minusLabel: l10n.lifeA11yDecrease,
+                                          plusLabel: l10n.lifeA11yIncrease,
+                                          onMinus:
+                                              () => notifier
+                                                  .adjustDepartedCommanderDamage(
+                                                    targetSeatIndex: index,
+                                                    fromPlayerId:
+                                                        departed.playerId,
+                                                    delta: -1,
+                                                    fromPartner: true,
+                                                  ),
+                                          onPlus:
+                                              () => notifier
+                                                  .adjustDepartedCommanderDamage(
+                                                    targetSeatIndex: index,
+                                                    fromPlayerId:
+                                                        departed.playerId,
+                                                    delta: 1,
+                                                    fromPartner: true,
+                                                  ),
+                                        ),
+                                    ],
                                   ],
                                 ),
+                            ],
+                            OneViewMenuAction(
+                              icon: Icons.add_circle_outline_rounded,
+                              label: l10n.dialsAddCounterTitle,
+                              onTap:
+                                  () => Navigator.pop(
+                                    ctx,
+                                    () => _showExtraCounters(index, faceDown),
+                                  ),
+                            ),
+                          ] else if (tab == 1) ...[
+                            OneViewMenuAction(
+                              icon: Icons.shield_outlined,
+                              label: l10n.oneViewIdentityTitle,
+                              detail: live.commanderIdentity,
+                              onTap:
+                                  () => Navigator.pop(
+                                    ctx,
+                                    () => showOneViewIdentitySheet(
+                                      this.context,
+                                      this.ref,
+                                      index,
+                                    ),
+                                  ),
+                            ),
+                            if (!live.isGuest &&
+                                live.playerId ==
+                                    ref
+                                        .read(profileRepositoryProvider)
+                                        .getProfile()
+                                        ?.playerId &&
+                                !table.playHasBegun)
+                              OneViewMenuAction(
+                                icon: Icons.style_outlined,
+                                label: l10n.oneViewChangeDeck,
+                                onTap:
+                                    () => Navigator.pop(
+                                      ctx,
+                                      () => showOneViewDeckPicker(
+                                        this.context,
+                                        this.ref,
+                                        index,
+                                      ),
+                                    ),
                               ),
-                        );
-                        if (confirmed == true && ctx.mounted) {
-                          notifier.clearSeat(index);
-                          Navigator.pop(ctx);
-                        }
-                      },
-                    ),
-                  ],
+                            OneViewMenuAction(
+                              icon: Icons.image_outlined,
+                              label: l10n.oneViewCardArt,
+                              detail: live.artOverrideName,
+                              onTap:
+                                  () => Navigator.pop(
+                                    ctx,
+                                    () => showOneViewArtPicker(
+                                      this.context,
+                                      this.ref,
+                                      index,
+                                    ),
+                                  ),
+                            ),
+
+                            _SeatAppearance(seat: live, notifier: notifier),
+                          ] else ...[
+                            OneViewMenuAction(
+                              icon: Icons.edit_outlined,
+                              label: l10n.oneViewRename,
+                              onTap:
+                                  () => Navigator.pop(
+                                    ctx,
+                                    () =>
+                                        _renameSeat(index, faceDown: faceDown),
+                                  ),
+                            ),
+                            OneViewMenuAction(
+                              icon: Icons.rotate_right_rounded,
+                              label: l10n.cardViewerFlip,
+                              onTap: () {
+                                notifier.rotateSeat(index);
+                                Navigator.pop(ctx);
+                              },
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: LayoutTokens.gr2,
+                              ),
+                              child: Divider(
+                                height: 1,
+                                color: colors.borderSubtle,
+                              ),
+                            ),
+                            if (table.playHasBegun)
+                              OneViewMenuAction(
+                                icon: Icons.logout_rounded,
+                                label: l10n.oneViewLeaveSeat,
+                                color: colors.error,
+                                onTap: () async {
+                                  final confirmed = await showOneViewDialog<
+                                    bool
+                                  >(
+                                    context: context,
+                                    builder:
+                                        (dialogContext) => _faceSeat(
+                                          index,
+                                          AlertDialog(
+                                            scrollable: true,
+                                            title: Text(l10n.oneViewLeaveSeat),
+                                            content: Text(
+                                              l10n.oneViewLeaveSeatBody(
+                                                live.displayName,
+                                              ),
+                                            ),
+                                            actionsOverflowButtonSpacing: 8,
+                                            actions: [
+                                              OutlinedButton(
+                                                onPressed:
+                                                    () => Navigator.pop(
+                                                      dialogContext,
+                                                      false,
+                                                    ),
+                                                child: Text(l10n.commonCancel),
+                                              ),
+                                              FilledButton(
+                                                style:
+                                                    OneViewChrome.destructiveAction(
+                                                      context,
+                                                    ),
+                                                onPressed:
+                                                    () => Navigator.pop(
+                                                      dialogContext,
+                                                      true,
+                                                    ),
+                                                child: Text(
+                                                  l10n.oneViewLeaveSeat,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                  );
+                                  if (confirmed == true && ctx.mounted) {
+                                    notifier.leaveSeat(index);
+                                    Navigator.pop(ctx);
+                                  }
+                                },
+                              ),
+                            OneViewMenuAction(
+                              icon: Icons.person_off_outlined,
+                              label: l10n.oneViewClearSeat,
+                              color: colors.error,
+                              onTap: () async {
+                                final confirmed = await showOneViewDialog<bool>(
+                                  context: context,
+                                  builder:
+                                      (dialogContext) => _faceSeat(
+                                        index,
+                                        AlertDialog(
+                                          scrollable: true,
+                                          title: Text(l10n.oneViewClearSeat),
+                                          content: Text(
+                                            table.playHasBegun
+                                                ? l10n
+                                                    .oneViewClearSeatMistakeBody
+                                                : l10n.oneViewRemoveSeatBody(
+                                                  live.displayName,
+                                                ),
+                                          ),
+                                          actionsOverflowButtonSpacing: 8,
+                                          actions: [
+                                            OutlinedButton(
+                                              onPressed:
+                                                  () => Navigator.pop(
+                                                    dialogContext,
+                                                    false,
+                                                  ),
+                                              child: Text(l10n.commonCancel),
+                                            ),
+                                            FilledButton(
+                                              style:
+                                                  OneViewChrome.destructiveAction(
+                                                    context,
+                                                  ),
+                                              onPressed:
+                                                  () => Navigator.pop(
+                                                    dialogContext,
+                                                    true,
+                                                  ),
+                                              child: Text(
+                                                l10n.oneViewClearSeat,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                );
+                                if (confirmed == true && ctx.mounted) {
+                                  notifier.clearSeat(index);
+                                  Navigator.pop(ctx);
+                                }
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
           ),
         );
       },
     );
+    if (mounted && next != null) await next();
   }
 
   Future<void> _showExtraCounters(int index, bool faceDown) async {
@@ -1460,7 +1569,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
 
         final table = ref.read(oneViewProvider);
         final entries = <Widget>[
-          if (table.activePlayerId != null)
+          if (table.trackTurns && table.activePlayerId != null)
             action(
               icon: Icons.skip_next_rounded,
               label: l10n.gameEndTurn,
@@ -1469,7 +1578,8 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                 ref.read(oneViewProvider.notifier).nextTurn();
               },
             ),
-          if (table.seats.where((s) => s.isClaimed).length > 1)
+          if (table.trackTurns &&
+              table.seats.where((s) => s.isClaimed).length > 1)
             action(
               icon: Icons.shuffle_rounded,
               label: l10n.firstPlayerRollTitle,
@@ -1488,11 +1598,14 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                   context: context,
                   builder:
                       (dialogContext) => AlertDialog(
+                        scrollable: true,
                         title: Text(l10n.oneViewUndoConfirmTitle),
                         content: Text(l10n.oneViewUndoConfirmBody),
+                        actionsOverflowButtonSpacing: 8,
                         actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(dialogContext, false),
+                          OutlinedButton(
+                            onPressed:
+                                () => Navigator.pop(dialogContext, false),
                             child: Text(l10n.commonCancel),
                           ),
                           FilledButton(
@@ -1643,7 +1756,15 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           }
           body = Column(
             mainAxisSize: MainAxisSize.min,
-            children: [...rows, rule, pairing, resetLife, rematch, abandon, endTable],
+            children: [
+              ...rows,
+              rule,
+              pairing,
+              resetLife,
+              rematch,
+              abandon,
+              endTable,
+            ],
           );
         } else {
           body = Column(
@@ -1666,7 +1787,182 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
   }
 }
 
-/// Small floating hub at the table center — tools open on tap, no bottom bar.
+class _SeatTabs extends StatelessWidget {
+  const _SeatTabs({required this.selected, required this.onSelect});
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColorTokens.of(context);
+    final labels = [
+      l10n.oneViewMenuCounters,
+      l10n.settingsSectionAppearance,
+      l10n.tableToolPlayerFallback,
+    ];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: RadiusTokens.radiusXl,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              Expanded(
+                flex: i == 1 ? 12 : 10,
+                child: Semantics(
+                  selected: selected == i,
+                  button: true,
+                  child: Material(
+                    color: selected == i ? colors.surface : Colors.transparent,
+                    borderRadius: RadiusTokens.radiusLgIncreased,
+                    child: InkWell(
+                      borderRadius: RadiusTokens.radiusLgIncreased,
+                      onTap: () => onSelect(i),
+                      child: Container(
+                        alignment: Alignment.center,
+                        constraints: const BoxConstraints(minHeight: 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          labels[i],
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.lato(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                selected == i
+                                    ? colors.primaryAccent
+                                    : colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SeatAppearance extends StatefulWidget {
+  const _SeatAppearance({required this.seat, required this.notifier});
+  final OneViewSeat seat;
+  final OneViewNotifier notifier;
+  @override
+  State<_SeatAppearance> createState() => _SeatAppearanceState();
+}
+
+class _SeatAppearanceState extends State<_SeatAppearance> {
+  double? preview;
+  @override
+  Widget build(BuildContext context) {
+    final seat = widget.seat;
+    final l10n = AppLocalizations.of(context);
+    final value = preview ?? seat.artVisibility;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        _SeatMenuLabel(l10n.oneViewSeatColor),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const palette = ColorTokens.playerPalette;
+            // Keep all six targets at least 48dp, without an orphan swatch.
+            final columns =
+                constraints.maxWidth >=
+                        palette.length * kMinInteractiveDimension
+                    ? palette.length
+                    : 3;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                for (final (index, color) in palette.indexed)
+                  SizedBox(
+                    width: (constraints.maxWidth / columns).floorToDouble(),
+                    child: Center(
+                      child: Semantics(
+                        selected: color == seat.seatColor,
+                        child: IconButton(
+                          tooltip: l10n.oneViewColorNumber(index + 1),
+                          onPressed:
+                              () => widget.notifier.setSeatAppearance(
+                                seat.index,
+                                color: color,
+                              ),
+                          icon: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: color,
+                            child:
+                                color == seat.seatColor
+                                    ? const Icon(
+                                      Icons.check_rounded,
+                                      color: Colors.black,
+                                      size: 20,
+                                    )
+                                    : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        _SeatMenuLabel(
+          '${l10n.oneViewArtVisibility} · ${(value * 100).round()}%',
+        ),
+        ClipRRect(
+          borderRadius: RadiusTokens.radiusLgIncreased,
+          child: SizedBox(
+            height: 80,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: seat.seatColor.withValues(alpha: 0.08)),
+                OneViewSeatArtwork(seat: seat, visibility: value),
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${seat.life}',
+                      style: GoogleFonts.barlowCondensed(
+                        fontSize: 54,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Slider(
+          value: value,
+          max: 0.45,
+          divisions: 45,
+          semanticFormatterCallback: (v) => '${(v * 100).round()}%',
+          onChanged: (v) => setState(() => preview = v),
+          onChangeEnd: (v) {
+            widget.notifier.setSeatAppearance(seat.index, visibility: v);
+            setState(() => preview = null);
+          },
+        ),
+      ],
+    );
+  }
+}
+
 class _SeatMenuLabel extends StatelessWidget {
   const _SeatMenuLabel(this.text);
 
@@ -1875,6 +2171,7 @@ class _SeatLayout extends StatelessWidget {
       tile:
           (i, upsideDown) => _SeatTile(
             seat: seats[i],
+            hub: _hubInsets(split, seats.length, i),
             cardKey: cardKeys[i],
             upsideDown: upsideDown != seats[i].flipped,
             faceDown: upsideDown != seats[i].flipped,
@@ -1894,6 +2191,7 @@ class _SeatLayout extends StatelessWidget {
 class _SeatTile extends StatelessWidget {
   const _SeatTile({
     required this.seat,
+    required this.hub,
     required this.cardKey,
     required this.upsideDown,
     required this.faceDown,
@@ -1908,6 +2206,7 @@ class _SeatTile extends StatelessWidget {
   });
 
   final OneViewSeat seat;
+  final EdgeInsets hub;
   final GlobalKey cardKey;
   final bool upsideDown;
   final bool faceDown;
@@ -1924,7 +2223,7 @@ class _SeatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final artUrl = seat.cardArtUrl;
+
     final hover = attackHover && seat.isClaimed;
     final reached = attackReached && seat.isClaimed;
     final marked = hover || reached;
@@ -1932,7 +2231,13 @@ class _SeatTile extends StatelessWidget {
       padding: const EdgeInsets.all(LayoutTokens.gr0),
       child: Material(
         key: cardKey,
-        color: colors.surface,
+        color:
+            seat.isClaimed
+                ? Color.alphaBlend(
+                  seat.seatColor.withValues(alpha: 0.07),
+                  colors.surface,
+                )
+                : colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: RadiusTokens.radiusBento,
           side: BorderSide(
@@ -1958,7 +2263,7 @@ class _SeatTile extends StatelessWidget {
             return Stack(
               fit: StackFit.expand,
               children: [
-                if (artUrl != null) _SeatArt(url: artUrl),
+                if (seat.isClaimed) OneViewSeatArtwork(seat: seat),
                 if (marked)
                   IgnorePointer(
                     child: ColoredBox(
@@ -1984,6 +2289,7 @@ class _SeatTile extends StatelessWidget {
                     opacity: eliminated ? 0.62 : 1,
                     child: _ClaimedSeat(
                       seat: seat,
+                      hub: hub,
                       teamsEnabled: teamsEnabled,
                       eliminated: eliminated,
                       active: active,
@@ -2029,42 +2335,6 @@ class _SeatTile extends StatelessWidget {
 
 /// Commander or card art, with a light veil so the name, life total,
 /// and − / + edges stay readable without hiding the picture.
-class _SeatArt extends StatelessWidget {
-  const _SeatArt({required this.url});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    final veil = AppColorTokens.of(context).surface;
-    final cacheW = (MediaQuery.sizeOf(context).shortestSide *
-            MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(320, 720);
-    return IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          OneViewArtImage(url: url, cacheWidth: cacheW),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                radius: 1.05,
-                colors: [
-                  veil.withValues(alpha: 0.90),
-                  veil.withValues(alpha: 0.52),
-                  veil.withValues(alpha: 0.36),
-                ],
-                stops: const [0.0, 0.42, 1.0],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Quiet sit prompt: a small brand badge and a two-line label, centered.
 class _EmptySeat extends StatelessWidget {
   const _EmptySeat({
@@ -2127,10 +2397,95 @@ class _EmptySeat extends StatelessWidget {
   }
 }
 
+/// Competes with the life pan in Flutter's gesture arena. Once the hold
+/// wins, neither the pan nor the seat menu can consume the same pointer.
+class _AttackHold extends ConsumerWidget {
+  const _AttackHold({required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(
+      oneViewProvider.select((s) => s.config.attackSwipeEnabled),
+    );
+    if (!enabled) return child;
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: {
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(
+                duration: const Duration(milliseconds: 300),
+              ),
+              (gesture) {
+                gesture.onLongPressStart = (details) {
+                  context
+                      .findAncestorStateOfType<_OneViewTableScreenState>()
+                      ?._armAttack(index, details.globalPosition);
+                };
+              },
+            ),
+      },
+      child: child,
+    );
+  }
+}
+
+class _AttackArrowPainter extends CustomPainter {
+  const _AttackArrowPainter(this.start, this.tip, this.color);
+  final Offset start;
+  final Offset tip;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final delta = tip - start;
+    final length = delta.distance;
+    canvas.save();
+    canvas.translate(start.dx, start.dy);
+    canvas.rotate(delta.direction);
+    final paint =
+        Paint()
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+    final path =
+        Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 18));
+    if (length > 30) {
+      final head = math.min(19.0, length / 3);
+      path
+        ..moveTo(18, 0)
+        ..lineTo(length, 0)
+        ..moveTo(length - head, -head * 0.7)
+        ..lineTo(length, 0)
+        ..lineTo(length - head, head * 0.7);
+    }
+    paint.style = PaintingStyle.stroke;
+    canvas.drawPath(
+      path,
+      paint
+        ..color = Colors.white
+        ..strokeWidth = 9,
+    );
+    canvas.drawPath(
+      path,
+      paint
+        ..color = color
+        ..strokeWidth = 5,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_AttackArrowPainter old) =>
+      old.start != start || old.tip != tip || old.color != color;
+}
+
 /// Name, life total, and steppers. The card stays still; only the number moves.
 class _ClaimedSeat extends StatefulWidget {
   const _ClaimedSeat({
     required this.seat,
+    required this.hub,
     required this.teamsEnabled,
     required this.eliminated,
     required this.active,
@@ -2143,6 +2498,7 @@ class _ClaimedSeat extends StatefulWidget {
   });
 
   final OneViewSeat seat;
+  final EdgeInsets hub;
   final bool teamsEnabled;
   final bool eliminated;
   final bool active;
@@ -2159,6 +2515,7 @@ class _ClaimedSeat extends StatefulWidget {
 
 class _ClaimedSeatState extends State<_ClaimedSeat>
     with TickerProviderStateMixin {
+  static const _bumpPeak = 1.06;
   late final AnimationController _deltaAnim;
   late final Animation<double> _deltaFade;
   late final AnimationController _bump;
@@ -2174,7 +2531,11 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
     _deltaAnim = AnimationController(
       vsync: this,
       duration: MotionTokens.lifeDelta,
-    );
+    )..addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        setState(() => _lastDelta = null);
+      }
+    });
     const holdThenMove = Interval(0.5, 1.0, curve: Curves.easeOut);
     _deltaFade = CurvedAnimation(parent: _deltaAnim, curve: holdThenMove);
     _bump = AnimationController(
@@ -2185,13 +2546,13 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
       TweenSequenceItem(
         tween: Tween(
           begin: 1.0,
-          end: 1.06,
+          end: _bumpPeak,
         ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 40,
       ),
       TweenSequenceItem(
         tween: Tween(
-          begin: 1.06,
+          begin: _bumpPeak,
           end: 1.0,
         ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 60,
@@ -2241,18 +2602,16 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
   void _startHold(int direction) {
     _holding = true;
     _holdTimer?.cancel();
-    _holdTimer = Timer(MotionTokens.lifeHoldStep, () {
-      if (!_holding || !mounted) return;
+    // Flutter already waited for the long press; count the first step now.
+    widget.onLifeDelta(direction * 5);
+    context.gameHapticLight();
+    _holdTimer = Timer.periodic(MotionTokens.lifeHoldStep, (timer) {
+      if (!_holding || !mounted) {
+        timer.cancel();
+        return;
+      }
       widget.onLifeDelta(direction * 5);
       context.gameHapticLight();
-      _holdTimer = Timer.periodic(MotionTokens.lifeHoldStep, (_) {
-        if (!_holding || !mounted) {
-          _holdTimer?.cancel();
-          return;
-        }
-        widget.onLifeDelta(direction * 5);
-        context.gameHapticLight();
-      });
     });
   }
 
@@ -2286,24 +2645,24 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
     final l10n = AppLocalizations.of(context);
     final seat = widget.seat;
     final tall = oneViewSeatIsTall(widget.maxWidth, widget.maxHeight);
-    final band = oneViewLifeBand(
-      tall: tall,
-      maxWidth: widget.maxWidth,
-      maxHeight: widget.maxHeight,
+    final size = Size(widget.maxWidth, widget.maxHeight);
+    final center = oneViewAttackCenter(size, hub: widget.hub);
+    final band = tall ? center.top : center.left;
+    final inset = oneViewSeatInset(size);
+    final x = math.max(inset, widget.hub.left);
+    final y = math.max(inset, widget.hub.top);
+    final padding = EdgeInsets.symmetric(
+      horizontal: tall ? x : 4,
+      vertical: tall ? 4 : y,
     );
-    final shortSide = math.min(widget.maxWidth, widget.maxHeight);
-    final nameSize = (shortSide * 0.11).clamp(12.0, FontTokens.headline);
-    final clusterWidth = math.max(
-      48.0,
-      tall ? widget.maxWidth - LayoutTokens.gr3 : widget.maxWidth - band * 2,
+    final width = math.max(0.0, center.width - padding.horizontal);
+    final height = math.max(0.0, center.height - padding.vertical);
+    // Equal header and footer slots keep the number still as status changes.
+    final slot = math.min(
+      seat.commanderIdentity == null ? 48.0 : 56.0,
+      height * 0.27,
     );
-    final freeHeight = math.max(32.0, widget.maxHeight - (tall ? band * 2 : 0));
-    final lifeSize = math.min(
-      (clusterWidth * 0.65).clamp(32.0, 120.0),
-      // Header, status and padding have fixed space. The life total gets
-      // everything else, including the space formerly reserved for a delta.
-      math.max(24.0, (freeHeight - 88) / 0.9),
-    );
+    final lifeSize = (width * 0.85).clamp(48.0, 120.0);
     final lifeColor =
         seat.life <= 5
             ? colors.error
@@ -2318,22 +2677,13 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
       height: 0.9,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final showTeam = widget.teamsEnabled && seat.teamIndex > 0;
-    final dot = (nameSize * 0.75).clamp(10.0, 16.0);
-    final statusParts = <String>[
-      if (widget.eliminated) l10n.cmdBarEliminated,
-      if (widget.active) l10n.gameActiveTurn,
-      if (seat.poison > 0) l10n.oneViewPoisonCount(seat.poison),
-      if (seat.commanderDamageTotal > 0)
-        l10n.oneViewCommanderDamageCount(seat.commanderDamageTotal),
-    ];
-    final iconSize = (band * 0.46).clamp(22.0, 28.0);
     final decrease = _LifeStepStrip(
       icon: Icons.remove_rounded,
       label: l10n.lifeA11yDecrease,
       vertical: tall,
       extent: band,
-      iconSize: iconSize,
+      alignment: tall ? Alignment.bottomCenter : Alignment.centerLeft,
+      inset: tall ? y : x,
       onTap: () => widget.onLifeDelta(-1),
       onHoldStart: () => _startHold(-1),
       onHoldEnd: _stopHold,
@@ -2343,168 +2693,67 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
       label: l10n.lifeA11yIncrease,
       vertical: tall,
       extent: band,
-      iconSize: iconSize,
+      alignment: tall ? Alignment.topCenter : Alignment.centerRight,
+      inset: tall ? y : x,
       onTap: () => widget.onLifeDelta(1),
       onHoldStart: () => _startHold(1),
       onHoldEnd: _stopHold,
     );
-    final deltaSize = (lifeSize * 0.28).clamp(16.0, 28.0);
     final cluster = _LifeGesture(
       tall: tall,
       onLifeDelta: widget.onLifeDelta,
       onOpenTools: widget.onOpenTools,
       onDoubleTap: _showNumberPad,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: clusterWidth),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: LayoutTokens.gr2,
-              vertical: LayoutTokens.gr1,
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: slot,
+              child: _SeatHeading(
+                seat: seat,
+                showTeam: widget.teamsEnabled && seat.teamIndex > 0,
+                width: width,
+                height: slot,
+                onTap: widget.onOpenTools,
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  button: true,
-                  label: l10n.oneViewPlayerMenu(seat.displayName),
-                  child: InkWell(
-                    onTap: widget.onOpenTools,
-                    borderRadius: BorderRadius.circular(8),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (showTeam) ...[
-                            Container(
-                              width: dot,
-                              height: dot,
-                              decoration: BoxDecoration(
-                                color: teamColor(seat.teamIndex),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: LayoutTokens.gr1),
-                          ],
-                          Flexible(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  seat.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.lato(
-                                    color: colors.textPrimary,
-                                    fontSize: nameSize,
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.2,
-                                  ),
-                                ),
-                                if (seat.commanderIdentity != null)
-                                  Text(
-                                    seat.commanderIdentity!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: GoogleFonts.lato(
-                                      color: colors.textSecondary,
-                                      fontSize: (nameSize - 2).clamp(
-                                        10.0,
-                                        13.0,
-                                      ),
-                                      fontWeight: FontWeight.w500,
-                                      height: 1.1,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.more_horiz_rounded,
-                            size: 18,
-                            color: colors.textSecondary,
-                          ),
-                        ],
+            Expanded(
+              child: _AttackHold(
+                index: seat.index,
+                // Reserve the peak of the 1.06x bump inside the life slot.
+                child: FractionallySizedBox(
+                  widthFactor: 1 / _bumpPeak,
+                  heightFactor: 1 / _bumpPeak,
+                  child: Center(
+                    child: Semantics(
+                      label: l10n.lifeA11yLifeTotal('${seat.life}'),
+                      child: ScaleTransition(
+                        scale: _bumpScale,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('${seat.life}', style: lifeStyle),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                SizedBox(height: shortSide < 150 ? 4 : LayoutTokens.gr1),
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Center(
-                        child: Semantics(
-                          label: l10n.lifeA11yLifeTotal('${seat.life}'),
-                          child: AnimatedBuilder(
-                            animation: _bump,
-                            builder:
-                                (context, child) => Transform.scale(
-                                  scale:
-                                      MediaQuery.disableAnimationsOf(context)
-                                          ? 1
-                                          : _bumpScale.value,
-                                  child: child,
-                                ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text('${seat.life}', style: lifeStyle),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (_lastDelta != null)
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: IgnorePointer(
-                            child: FadeTransition(
-                              opacity: Tween(
-                                begin: 1.0,
-                                end: 0.0,
-                              ).animate(_deltaFade),
-                              child: Text(
-                                _lastDelta! > 0
-                                    ? '+$_lastDelta'
-                                    : '$_lastDelta',
-                                style: GoogleFonts.barlowCondensed(
-                                  color:
-                                      _lastDelta! > 0
-                                          ? colors.success
-                                          : colors.error,
-                                  fontSize: deltaSize,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 20,
-                  child: _TurnStatus(
-                    start: widget.active ? widget.turnStartedAt : null,
-                    label: statusParts.join(' · '),
-                    style: GoogleFonts.lato(
-                      color: widget.eliminated ? colors.error : colors.emphasis,
-                      fontSize: (nameSize - 2).clamp(12.0, 14.0),
-                      fontWeight: FontWeight.w500,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            SizedBox(
+              height: slot,
+              child: _SeatStatus(
+                seat: seat,
+                start: widget.active ? widget.turnStartedAt : null,
+                active: widget.active,
+                eliminated: widget.eliminated,
+                compact: width < 160,
+                delta: _lastDelta,
+                fade: _deltaFade,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -2520,27 +2769,230 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
   }
 }
 
+class _SeatHeading extends StatelessWidget {
+  const _SeatHeading({
+    required this.seat,
+    required this.showTeam,
+    required this.width,
+    required this.height,
+    required this.onTap,
+  });
+
+  final OneViewSeat seat;
+  final bool showTeam;
+  final double width;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorTokens.of(context);
+    final nameSize = (width * 0.13).clamp(12.0, FontTokens.headline);
+    final side = math.min(width / 5, 20.0);
+    final commander = seat.commanderIdentity;
+    final commanderSize = (nameSize - 2).clamp(11.0, 13.0);
+    final lines = height >= 40 ? 2 : 1;
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(commanderSize) * 1.1;
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).oneViewPlayerMenu(seat.displayName),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: width,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: side,
+                      child: Center(
+                        child: Container(
+                          width: showTeam ? 12 : 8,
+                          height: showTeam ? 12 : 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color:
+                                showTeam
+                                    ? teamColor(seat.teamIndex)
+                                    : seat.seatColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        seat.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.lato(
+                          color: colors.textPrimary,
+                          fontSize: nameSize,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: side,
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: math.min(side, 18.0),
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                if (commander != null)
+                  // Keep adjacent player names level when only one wraps.
+                  SizedBox(
+                    height: lineHeight.ceilToDouble() * lines,
+                    child: Text(
+                      commander,
+                      maxLines: lines,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.lato(
+                        color: colors.textSecondary,
+                        fontSize: commanderSize,
+                        fontWeight: FontWeight.w500,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Separate rows keep the delta off the life total and the timer out of
+/// the counters. Narrow seats use symbols with localized semantic labels.
+class _SeatStatus extends StatelessWidget {
+  const _SeatStatus({
+    required this.seat,
+    required this.start,
+    required this.active,
+    required this.eliminated,
+    required this.compact,
+    required this.delta,
+    required this.fade,
+  });
+
+  final OneViewSeat seat;
+  final DateTime? start;
+  final bool active;
+  final bool eliminated;
+  final bool compact;
+  final int? delta;
+  final Animation<double> fade;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColorTokens.of(context);
+    final style = GoogleFonts.lato(
+      color: eliminated ? colors.error : colors.emphasis,
+      fontSize: compact ? 12 : 14,
+      fontWeight: FontWeight.w600,
+      height: 1.1,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    Widget counter(IconData icon, int value, String label) {
+      if (!compact) return Text(label, style: style);
+      return Semantics(
+        label: label,
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: style.color),
+            const SizedBox(width: 2),
+            Text('$value', style: style),
+          ],
+        ),
+      );
+    }
+
+    final damage = seat.commanderDamageTotal;
+    final change = delta;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (change != null)
+            FadeTransition(
+              opacity: fade,
+              child: Text(
+                change > 0 ? '+$change' : '$change',
+                style: GoogleFonts.barlowCondensed(
+                  color: change > 0 ? colors.success : colors.error,
+                  fontSize: compact ? 18 : 22,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+            ),
+          if (eliminated || active)
+            _TurnStatus(
+              start: start,
+              label: eliminated ? l10n.cmdBarEliminated : l10n.gameActiveTurn,
+              style: style,
+              timerOnly: compact && !eliminated,
+            ),
+          if (seat.poison > 0 || damage > 0)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (seat.poison > 0)
+                  counter(
+                    Icons.science_outlined,
+                    seat.poison,
+                    l10n.oneViewPoisonCount(seat.poison),
+                  ),
+                if (seat.poison > 0 && damage > 0) const SizedBox(width: 8),
+                if (damage > 0)
+                  counter(
+                    Icons.shield_outlined,
+                    damage,
+                    l10n.oneViewCommanderDamageCount(damage),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Timer updates only the active player's status label.
 class _TurnStatus extends StatelessWidget {
   const _TurnStatus({
     required this.start,
     required this.label,
     required this.style,
+    required this.timerOnly,
   });
   final DateTime? start;
   final String label;
   final TextStyle style;
-  Widget _text(String value) => Text(
-    value,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    textAlign: TextAlign.center,
-    style: style,
-  );
+  final bool timerOnly;
+
   @override
   Widget build(BuildContext context) {
     final started = start;
-    if (started == null) return _text(label);
+    if (started == null) return Text(label, style: style);
     return StreamBuilder<int>(
       stream: Stream.periodic(
         const Duration(seconds: 1),
@@ -2549,8 +3001,12 @@ class _TurnStatus extends StatelessWidget {
       initialData: DateTime.now().difference(started).inSeconds,
       builder: (context, snapshot) {
         final seconds = (snapshot.data ?? 0).clamp(0, 1 << 30);
-        return _text(
-          '$label | ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+        final time =
+            '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+        return Text(
+          timerOnly ? time : '$label · $time',
+          semanticsLabel: '$label $time',
+          style: style,
         );
       },
     );
@@ -2705,7 +3161,7 @@ class _LifeGestureState extends State<_LifeGesture> {
   }
 }
 
-/// Flat − / + band. Same press treatment as the Own View life counter.
+/// Keep the whole touch band active, including the visual safe edge.
 /// A tap steps by 1. A hold steps by 5.
 class _LifeStepStrip extends StatefulWidget {
   const _LifeStepStrip({
@@ -2713,7 +3169,8 @@ class _LifeStepStrip extends StatefulWidget {
     required this.label,
     required this.vertical,
     required this.extent,
-    required this.iconSize,
+    required this.alignment,
+    required this.inset,
     required this.onTap,
     required this.onHoldStart,
     required this.onHoldEnd,
@@ -2723,7 +3180,8 @@ class _LifeStepStrip extends StatefulWidget {
   final String label;
   final bool vertical;
   final double extent;
-  final double iconSize;
+  final Alignment alignment;
+  final double inset;
   final VoidCallback onTap;
   final VoidCallback onHoldStart;
   final VoidCallback onHoldEnd;
@@ -2767,20 +3225,44 @@ class _LifeStepStripState extends State<_LifeStepStrip> {
           _setPressed(false);
           widget.onHoldEnd();
         },
-        child: AnimatedContainer(
-          duration: MotionTokens.fast,
-          curve: Curves.easeOut,
-          alignment: Alignment.center,
+        child: SizedBox(
           width: widget.vertical ? double.infinity : widget.extent,
           height: widget.vertical ? widget.extent : null,
-          color:
-              _pressed
-                  ? colors.primaryAccent.withValues(alpha: OpacityTokens.soft)
-                  : Colors.transparent,
-          child: Icon(
-            widget.icon,
-            size: widget.iconSize,
-            color: colors.primaryAccent,
+          child: Align(
+            alignment: widget.alignment,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: widget.alignment.x < 0 ? widget.inset : 0,
+                right: widget.alignment.x > 0 ? widget.inset : 0,
+                top: widget.alignment.y < 0 ? widget.inset : 0,
+                bottom: widget.alignment.y > 0 ? widget.inset : 0,
+              ),
+              child: AnimatedScale(
+                scale: _pressed ? 0.90 : 1,
+                duration:
+                    MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : MotionTokens.fast,
+                child: Container(
+                  width: LayoutTokens.minTapTarget,
+                  height: LayoutTokens.minTapTarget,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color.alphaBlend(
+                      colors.primaryAccent.withValues(
+                        alpha: _pressed ? 0.23 : 0.10,
+                      ),
+                      colors.surface,
+                    ),
+                  ),
+                  child: Icon(
+                    widget.icon,
+                    size: 26,
+                    color: colors.primaryAccent,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -2849,15 +3331,20 @@ Future<void> showOneViewSitCodeSheet(
   );
 }
 
-Future<void> showOneViewPairingSheet(BuildContext context, WidgetRef ref) async {
+Future<void> showOneViewPairingSheet(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final l10n = AppLocalizations.of(context);
   final colors = AppColorTokens.of(context);
   final String payload;
   try {
-    payload=await ref.read(oneViewIssuerStoreProvider).pairingPayload();
-  } catch(_){
-    if(context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(l10n.oneViewClaimXpFailed)));
+    payload = await ref.read(oneViewIssuerStoreProvider).pairingPayload();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.oneViewClaimXpFailed)));
     }
     return;
   }
