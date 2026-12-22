@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mgt_life_spark/core/game/game_format.dart';
 import 'package:mgt_life_spark/core/models/app_settings.dart';
 import 'package:mgt_life_spark/core/models/player_profile.dart';
 import 'package:mgt_life_spark/core/one_view/one_view_state.dart';
@@ -273,15 +274,22 @@ void main() {
     expect(menu.bottom, lessThanOrEqualTo(390 - 24 + 0.5));
     expect(menu.width, closeTo(600, 1));
 
+    final endTurn = _inkRect(tester, 'End turn');
+    final firstPlayer = _inkRect(tester, 'Roll for First Player');
+    final undo = _inkRect(tester, 'Undo');
     final tools = _inkRect(tester, 'Tools');
     final settings = _inkRect(tester, 'Table settings');
+    final players = _inkRect(tester, 'Player count');
     final end = _inkRect(tester, 'End table');
     final divider = tester.getRect(find.byType(Divider));
-    expect(tools.top, closeTo(settings.top, 1));
+    expect(endTurn.top, closeTo(firstPlayer.top, 1));
+    expect(undo.top, closeTo(tools.top, 1));
+    expect(settings.top, closeTo(players.top, 1));
     expect(tools.height, closeTo(settings.height, 1));
-    expect(settings.left - tools.right, closeTo(16, 1));
-    expect(end.left, closeTo(tools.left, 1));
-    expect(end.right, closeTo(settings.right, 1));
+    expect(firstPlayer.left - endTurn.right, closeTo(16, 1));
+    expect(tools.left - undo.right, closeTo(16, 1));
+    expect(end.left, closeTo(endTurn.left, 1));
+    expect(end.right, closeTo(firstPlayer.right, 1));
     expect(end.width, greaterThan(tools.width * 1.5));
     expect(divider.left, closeTo(end.left, 1));
     expect(divider.right, closeTo(end.right, 1));
@@ -354,6 +362,34 @@ void main() {
     }
   }
 
+  testWidgets('non-commander tables hide commander damage tools', (tester) async {
+    await _openTable(
+      tester,
+      const Size(390, 844),
+      format: GameFormat.modern,
+      startingLife: 20,
+    );
+    await tester.longPress(find.text('Nissa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Poison'), findsOneWidget);
+    expect(find.text('Commander damage'), findsNothing);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    final lives = find.text('20');
+    final from = tester.getCenter(lives.first);
+    final to = tester.getCenter(lives.at(1));
+    final gesture = await tester.startGesture(from);
+    await gesture.moveTo(to);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await gesture.up();
+    await tester.pump();
+    expect(find.text('Damage'), findsOneWidget);
+    expect(find.text('Commander damage'), findsNothing);
+    await _letGesturesFinish(tester);
+  });
+
   testWidgets('reset requires confirmation and preserves the table on cancel', (
     tester,
   ) async {
@@ -416,6 +452,8 @@ Future<ProviderContainer> _openTable(
   Size size, {
   int players = 2,
   double textScale = 1,
+  GameFormat format = GameFormat.commander,
+  int startingLife = 40,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -437,7 +475,17 @@ Future<ProviderContainer> _openTable(
   addTearDown(container.dispose);
   final notifier = container.read(oneViewProvider.notifier);
   notifier.prepareSetup(playerCount: players);
-  notifier.setStartingLife(40);
+  notifier.updateConfig(
+    container
+        .read(oneViewProvider)
+        .config
+        .copyWith(
+          attackSwipeEnabled: true,
+          format: format,
+          startingLife: startingLife,
+        ),
+  );
+  notifier.setStartingLife(startingLife);
   notifier.startTable();
   const names = ['Ada', 'Nissa', 'Jace', 'Liliana', 'Chandra', 'Gideon'];
   for (var i = 0; i < players; i++) {

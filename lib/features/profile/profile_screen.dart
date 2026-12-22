@@ -79,6 +79,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         await Future<void>.delayed(MotionTokens.standard);
         if (!mounted) return;
         await showOneViewXpClaimScanner(context, ref);
+      case ProfileSheetAction.pairOneViewTable:
+        await Future<void>.delayed(MotionTokens.standard);
+        if (!mounted) return;
+        await showOneViewPairingScanner(context, ref);
+      case ProfileSheetAction.shareOneViewXp:
+        await Future<void>.delayed(MotionTokens.standard);
+        if (!mounted) return;
+        await showOneViewPastXpClaims(context);
       case ProfileSheetAction.backupProfile:
         // Wait for the options sheet to finish dismissing before share UI.
         await Future<void>.delayed(MotionTokens.standard);

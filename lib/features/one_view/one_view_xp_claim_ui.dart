@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
 
 import 'one_view_qr_scanner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../core/one_view/one_view_issuer.dart';
 import '../../core/one_view/one_view_state.dart';
 import '../../core/one_view/one_view_xp_claim.dart';
 import '../../core/one_view/one_view_xp_claim_service.dart';
@@ -21,6 +23,16 @@ Future<void> showOneViewXpClaimHandoffSheet({
   required List<({OneViewSeat seat, String payload})> claims,
 }) async {
   if (claims.isEmpty) return;
+  try {
+    final box = await Hive.openBox<String>('oneViewOutgoingXp');
+    for (final item in claims) {
+      final claim = OneViewXpClaim.parse(item.payload);
+      if (claim != null) await box.put(claim.claimKey, item.payload);
+    }
+  } catch (error) {
+    debugPrint('One View outgoing XP history unavailable: $error');
+  }
+  if (!context.mounted) return;
   await showGameBottomSheet<void>(
     context: context,
     builder: (ctx) => _XpClaimHandoffBody(claims: claims),
@@ -142,21 +154,26 @@ Future<void> showOneViewXpClaimScanner(
             title: l10n.oneViewClaimXpScanTitle,
             hint: l10n.oneViewScanXpHint,
             invalidMessage: l10n.oneViewClaimXpInvalid,
-            parse: (raw) => OneViewXpClaim.parse(raw) == null ? null : raw,
+            parse:
+                (raw) =>
+                    OneViewXpClaim.inspect(raw).status ==
+                            OneViewXpClaimParseStatus.invalid
+                        ? null
+                        : raw,
           ),
     ),
   );
   if (raw == null || !context.mounted) return;
 
-  final claim = OneViewXpClaim.parse(raw);
-  if (claim == null) {
+  final inspected = OneViewXpClaim.inspect(raw);
+  if (inspected.status == OneViewXpClaimParseStatus.invalid) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(l10n.oneViewClaimXpInvalid)));
     return;
   }
 
-  final result = await ref.read(oneViewXpClaimServiceProvider).apply(claim);
+  final result = await ref.read(oneViewXpClaimServiceProvider).applyRaw(raw);
   bumpProfileRevision(ref);
   if (!context.mounted) return;
 
@@ -165,7 +182,94 @@ Future<void> showOneViewXpClaimScanner(
     OneViewXpClaimStatus.alreadyClaimed => l10n.oneViewClaimXpAlready,
     OneViewXpClaimStatus.wrongProfile => l10n.oneViewClaimXpWrongProfile,
     OneViewXpClaimStatus.noProfile => l10n.hostCreateProfileFirst,
+    OneViewXpClaimStatus.storageUnavailable =>
+      'XP storage unavailable. Check free space, restart and scan again.',
     OneViewXpClaimStatus.failed => l10n.oneViewClaimXpFailed,
+    OneViewXpClaimStatus.needsPairing => l10n.oneViewClaimXpNeedsPairing,
+    OneViewXpClaimStatus.unpairedIssuer => l10n.oneViewClaimXpNeedsPairing,
+    OneViewXpClaimStatus.tampered => l10n.oneViewClaimXpTampered,
+    OneViewXpClaimStatus.legacyUnsigned => l10n.oneViewClaimXpLegacy,
   };
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Profile → Pair One View table: store the host public key before claims.
+Future<void> showOneViewPairingScanner(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final raw = await Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder:
+          (_) => OneViewQrScanner<String>(
+            title: l10n.oneViewPairTableScanTitle,
+            hint: l10n.oneViewPairTableSubtitle,
+            invalidMessage: l10n.oneViewPairTableInvalid,
+            parse: (raw) => OneViewPairingCode.parse(raw) == null ? null : raw,
+          ),
+    ),
+  );
+  if (raw == null || !context.mounted) return;
+  final parsed = OneViewPairingCode.parse(raw);
+  if (parsed == null) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.oneViewPairTableInvalid)));
+    return;
+  }
+  final store = ref.read(oneViewPairingStoreProvider);
+  try {
+    await store.init();
+    await store.pair(hostId: parsed.hostId, publicKey: parsed.publicKey);
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.oneViewClaimXpFailed)));
+    }
+    return;
+  }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(l10n.oneViewPairTableDone)));
+}
+
+/// Reopen previously generated host claim codes. Offline hosts cannot know
+/// which codes were scanned, so these are past codes, not verified unclaimed codes.
+Future<void> showOneViewPastXpClaims(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  List<({OneViewSeat seat, String payload})> claims = [];
+  try {
+    final box = await Hive.openBox<String>('oneViewOutgoingXp');
+    for (final raw in box.values.toList().reversed) {
+      final claim = OneViewXpClaim.parse(raw);
+      if (claim == null) continue;
+      claims.add((
+        seat: OneViewSeat(
+          index: 0,
+          playerId: claim.playerId,
+          username: claim.username,
+          life: claim.startingLife,
+          seatColor: Colors.transparent,
+        ),
+        payload: raw,
+      ));
+    }
+  } catch (error) {
+    debugPrint('One View outgoing XP history unavailable: $error');
+  }
+  if (!context.mounted) return;
+  if (claims.isEmpty) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.oneViewPastXpEmpty)));
+    return;
+  }
+  await showGameBottomSheet<void>(
+    context: context,
+    builder: (_) => _XpClaimHandoffBody(claims: claims),
+  );
 }

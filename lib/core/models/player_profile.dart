@@ -4,6 +4,10 @@ part 'player_profile.g.dart';
 
 @HiveType(typeId: 0)
 class PlayerProfile extends HiveObject {
+  @HiveField(25, defaultValue: <String>[])
+  List<String> oneViewReceipts = const [];
+
+
   @HiveField(0)
   String username;
 

@@ -46,6 +46,8 @@ void main() {
     expect(find.text('Edit profile'), findsOneWidget);
     expect(find.text('Show sit code'), findsOneWidget);
     expect(find.text('Claim One View XP'), findsOneWidget);
+    expect(find.text('Pair One View table'), findsOneWidget);
+    expect(find.text('Share XP claim'), findsOneWidget);
     expect(find.text('Back up profile'), findsOneWidget);
     expect(find.text('Load backup'), findsOneWidget);
     expect(find.text('Change your name or avatar'), findsOneWidget);
@@ -117,6 +119,7 @@ void main() {
 
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Back up profile'));
     await tester.tap(find.text('Back up profile'));
     await tester.pumpAndSettle();
 
@@ -149,6 +152,7 @@ void main() {
 
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Load backup'));
     await tester.tap(find.text('Load backup'));
     await tester.pumpAndSettle();
 

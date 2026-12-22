@@ -277,13 +277,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get oneViewTitle => 'One View';
 
   @override
-  String get oneViewSubtitle => 'Everyone shares this phone';
+  String get oneViewSubtitle => 'Todos comparten este teléfono';
 
   @override
   String get ownViewTitle => 'Own View';
 
   @override
-  String get ownViewSubtitle => 'Each player uses their own phone';
+  String get ownViewSubtitle => 'Cada jugador usa su propio teléfono';
 
   @override
   String get lobbyHostGame => 'Crear partida';
@@ -300,316 +300,476 @@ class AppLocalizationsEs extends AppLocalizations {
       'Escanea el QR del anfitrión en la misma Wi‑Fi';
 
   @override
-  String get oneViewSetupTitle => 'One View setup';
+  String get oneViewSetupTitle => 'Configuración de One View';
 
   @override
-  String get oneViewPlayersLabel => 'Players';
+  String get oneViewPlayersLabel => 'Jugadores';
 
   @override
-  String get oneViewStartTable => 'Start table';
+  String get oneViewStartTable => 'Empezar mesa';
 
   @override
-  String get oneViewEmptySeat => 'Tap to join';
+  String get oneViewEmptySeat => 'Toca para unirte';
 
   @override
-  String get oneViewClaimSeatTitle => 'Claim seat';
+  String get oneViewClaimSeatTitle => 'Ocupar asiento';
 
   @override
-  String get oneViewSitAsMe => 'My profile';
+  String get oneViewSitAsMe => 'Mi perfil';
 
   @override
-  String get oneViewSitAsMeSubtitle => 'Use this phone’s profile';
+  String get oneViewSitAsMeSubtitle => 'Usar el perfil de este teléfono';
 
   @override
-  String get oneViewLoadViaQr => 'Scan profile';
+  String get oneViewLoadViaQr => 'Escanear perfil';
 
   @override
-  String get oneViewLoadViaQrSubtitle => 'Scan a friend’s QR';
+  String get oneViewLoadViaQrSubtitle => 'Escanear el QR de un amigo';
 
   @override
-  String get oneViewSitAsGuest => 'Guest';
+  String get oneViewSitAsGuest => 'Invitado';
 
   @override
-  String get oneViewSitAsGuestSubtitle => 'Enter a name';
+  String get oneViewSitAsGuestSubtitle => 'Escribir un nombre';
 
   @override
-  String get oneViewGuestNameTitle => 'Guest name';
+  String get oneViewGuestNameTitle => 'Nombre del invitado';
 
   @override
-  String get oneViewGuestNameHint => 'Optional name';
+  String get oneViewGuestNameHint => 'Nombre opcional';
 
   @override
   String get oneViewSitBlocked =>
-      'That profile is already seated, or the seat is taken.';
+      'Ese perfil ya está sentado, o el asiento está ocupado.';
 
   @override
-  String get oneViewSkipDeck => 'Continue without a deck';
+  String get oneViewSkipDeck => 'Continuar sin mazo';
 
   @override
   String get oneViewNoDecks =>
-      'No decks for this format yet. Add one in Decks.';
+      'Aún no hay mazos para este formato. Añade uno en Mazos.';
 
   @override
-  String get oneViewChangeDeck => 'Change deck';
+  String get oneViewChangeDeck => 'Cambiar mazo';
 
   @override
-  String get oneViewCardArt => 'Card art';
+  String get oneViewCardArt => 'Arte de carta';
 
   @override
-  String get oneViewCardArtSubtitle => 'Commander or any card, on this seat';
+  String get oneViewCardArtSubtitle =>
+      'Comandante o cualquier carta, en este asiento';
 
   @override
-  String get oneViewCardArtSearchHint => 'Search a commander or card';
+  String get oneViewCardArtSearchHint => 'Buscar un comandante o una carta';
 
   @override
-  String get oneViewCardArtEmpty => 'Search to put art on this seat';
+  String get oneViewCardArtEmpty => 'Busca para poner arte en este asiento';
 
   @override
-  String get oneViewCardArtNone => 'No cards found';
+  String get oneViewCardArtNone => 'No se encontraron cartas';
 
   @override
-  String get oneViewCardArtFailed => 'Could not search. Check your connection.';
+  String get oneViewCardArtFailed => 'No se pudo buscar. Revisa tu conexión.';
 
   @override
-  String get oneViewCardArtRemove => 'Remove art';
+  String get oneViewCardArtRemove => 'Quitar arte';
 
   @override
-  String get oneViewCardArtUseDeck => 'Use a deck';
+  String get oneViewCardArtUseDeck => 'Usar un mazo';
 
   @override
-  String get oneViewClearSeat => 'Clear seat';
+  String get oneViewClearSeat => 'Vaciar asiento';
 
   @override
-  String get oneViewRename => 'Rename';
+  String get oneViewRename => 'Renombrar';
 
   @override
-  String get oneViewRenameHint => 'Player name';
+  String get oneViewRenameHint => 'Nombre del jugador';
 
   @override
-  String get oneViewPoisonMinus => 'Poison −';
+  String get oneViewPoisonMinus => 'Veneno −';
 
   @override
-  String get oneViewPoisonPlus => 'Poison +';
+  String get oneViewPoisonPlus => 'Veneno +';
 
   @override
   String oneViewPoisonCount(int count) {
-    return 'Poison $count';
+    return 'Veneno $count';
   }
 
   @override
-  String get oneViewResetLife => 'Reset life';
+  String get oneViewResetLife => 'Reiniciar vida';
 
   @override
-  String get oneViewAddSeat => 'Add seat';
+  String get oneViewAddSeat => 'Añadir asiento';
 
   @override
-  String get oneViewTableMenu => 'Table menu';
+  String get oneViewTableMenu => 'Menú de mesa';
 
   @override
-  String get oneViewEndTableTitle => 'End One View?';
+  String get oneViewEndTableTitle => '¿Terminar One View?';
 
   @override
   String get oneViewEndTableBody =>
-      'Life totals on this table will be cleared.';
+      'Se borrarán los totales de vida de esta mesa.';
 
   @override
-  String get oneViewEndTableConfirm => 'End table';
+  String get oneViewEndTableConfirm => 'Terminar mesa';
 
   @override
-  String get oneViewScanSitCode => 'Scan sit code';
+  String get oneViewScanSitCode => 'Escanear código de asiento';
 
   @override
-  String get oneViewShowSitCode => 'Show sit code';
+  String get oneViewShowSitCode => 'Mostrar código de asiento';
 
   @override
   String get oneViewShowSitCodeSubtitle =>
-      'Friends scan this to sit at One View';
+      'Tus amigos lo escanean para sentarse en One View';
 
   @override
   String get oneViewShowSitCodeBody =>
-      'Show this QR at a One View table. It is not a Host join code.';
+      'Muestra este QR en una mesa One View. No es un código para unirse como anfitrión.';
 
   @override
-  String get oneViewMidGameSettings => 'Table settings';
+  String get oneViewMidGameSettings => 'Ajustes de mesa';
 
   @override
-  String get oneViewColorsTitle => 'Team colors';
+  String get oneViewColorsTitle => 'Colores de equipo';
 
   @override
   String get oneViewColorsEmpty =>
-      'Claim seats first, then assign team colors.';
+      'Ocupa asientos primero y luego asigna colores de equipo.';
 
   @override
-  String get oneViewPlayerCountTitle => 'Player count';
+  String get oneViewPlayerCountTitle => 'Número de jugadores';
 
   @override
-  String get oneViewLayoutTitle => 'Sitting layout';
+  String get oneViewLayoutTitle => 'Disposición de asientos';
 
   @override
-  String get oneViewLayoutFull => 'Full screen';
+  String get oneViewLayoutFull => 'Pantalla completa';
 
   @override
-  String get oneViewLayoutStacked => 'Top and bottom';
+  String get oneViewLayoutStacked => 'Arriba y abajo';
 
   @override
-  String get oneViewLayoutSideBySide => 'Side by side';
+  String get oneViewLayoutSideBySide => 'Lado a lado';
 
   @override
-  String get oneViewLayoutOneOverTwo => 'One above two';
+  String get oneViewLayoutOneOverTwo => 'Uno encima de dos';
 
   @override
-  String get oneViewLayoutTwoOverOne => 'Two above one';
+  String get oneViewLayoutTwoOverOne => 'Dos encima de uno';
 
   @override
-  String get oneViewLayoutOneBesideTwo => 'One beside two';
+  String get oneViewLayoutOneBesideTwo => 'Uno junto a dos';
 
   @override
-  String get oneViewLayoutTwoBesideOne => 'Two beside one';
+  String get oneViewLayoutTwoBesideOne => 'Dos junto a uno';
 
   @override
-  String get oneViewLayoutGrid2x2 => 'Two by two';
+  String get oneViewLayoutGrid2x2 => 'Dos por dos';
 
   @override
-  String get oneViewLayoutOneOverThree => 'One above three';
+  String get oneViewLayoutOneOverThree => 'Uno encima de tres';
 
   @override
-  String get oneViewLayoutThreeOverOne => 'Three above one';
+  String get oneViewLayoutThreeOverOne => 'Tres encima de uno';
 
   @override
-  String get oneViewLayoutTwoOverThree => 'Two above three';
+  String get oneViewLayoutTwoOverThree => 'Dos encima de tres';
 
   @override
-  String get oneViewLayoutThreeOverTwo => 'Three above two';
+  String get oneViewLayoutThreeOverTwo => 'Tres encima de dos';
 
   @override
-  String get oneViewLayoutThreeOverThree => 'Three above three';
+  String get oneViewLayoutThreeOverThree => 'Tres encima de tres';
 
   @override
-  String get oneViewLayoutThreeRowsOfTwo => 'Three rows of pairs';
+  String get oneViewLayoutThreeRowsOfTwo => 'Tres filas de parejas';
 
   @override
   String oneViewRemoveEmptySeat(int number) {
-    return 'Remove empty seat $number';
+    return 'Quitar asiento vacío $number';
   }
 
   @override
   String oneViewRemoveFilledSeat(String name, int number) {
-    return 'Remove $name (seat $number)';
+    return 'Quitar a $name (asiento $number)';
   }
 
   @override
-  String get oneViewRemoveSeatTitle => 'Remove this seat?';
+  String get oneViewRemoveSeatTitle => '¿Quitar este asiento?';
 
   @override
   String oneViewRemoveSeatBody(String name) {
-    return '$name will leave the table. Other life totals stay.';
+    return '$name dejará la mesa. Los demás totales de vida se quedan.';
   }
 
   @override
-  String get oneViewRemoveSeatConfirm => 'Remove seat';
+  String get oneViewRemoveSeatConfirm => 'Quitar asiento';
 
   @override
-  String get oneViewPoisonLabel => 'Poison';
+  String get oneViewPoisonLabel => 'Veneno';
 
   @override
-  String get oneViewMenuCounters => 'Counters';
+  String get oneViewMenuCounters => 'Contadores';
 
   @override
-  String get oneViewMenuSeat => 'Seat';
+  String get oneViewMenuSeat => 'Asiento';
 
   @override
-  String get oneViewCommanderDamageLabel => 'Commander damage';
+  String get oneViewCommanderDamageLabel => 'Daño de comandante';
 
   @override
-  String get oneViewAttackSwipe => 'Drag to deal damage';
+  String get oneViewAttackSwipe => 'Arrastrar para hacer daño';
 
   @override
   String get oneViewAttackSwipeSubtitle =>
-      'Drag from your card across one or more players, then tap each card once per point.';
+      'Arrastra desde tu carta sobre uno o más jugadores y toca cada carta una vez por punto.';
 
   @override
-  String get oneViewAttackDamage => 'Damage';
+  String get oneViewAttackDamage => 'Daño';
 
   @override
-  String get oneViewAttackTap => 'Tap';
+  String get oneViewAttackTap => 'Tocar';
 
   @override
   String oneViewCommanderDamageCount(int count) {
-    return 'Commander $count';
+    return 'Comandante $count';
   }
 
   @override
-  String get oneViewSeatTools => 'Seat tools';
+  String get oneViewSeatTools => 'Herramientas del asiento';
 
   @override
   String get oneViewCommanderDamageEmpty =>
-      'No other claimed seats to track damage from.';
+      'No hay otros asientos ocupados para registrar daño.';
 
   @override
   String oneViewMatchRecorded(int xp) {
-    return 'Match saved on this phone · +$xp XP';
+    return 'Partida guardada en este teléfono · +$xp XP';
   }
 
   @override
-  String get oneViewPickWinnerTitle => 'Who won?';
+  String get oneViewPickWinnerTitle => '¿Quién ganó?';
 
   @override
   String get oneViewPickWinnerBody =>
-      'Optional — skip to record participation only.';
+      'Opcional: omite para registrar solo la participación.';
 
   @override
-  String get oneViewPickWinnerSkip => 'No winner';
+  String get oneViewPickWinnerSkip => 'Sin ganador';
 
   @override
-  String get oneViewXpClaimTitle => 'Share XP claim';
+  String get oneViewXpClaimTitle => 'Compartir reclamación de XP';
 
   @override
   String get oneViewXpClaimBody =>
-      'Friends with sit-code seats scan this on their phone to get XP.';
+      'Los amigos con asiento por código escanean esto en su teléfono para obtener XP.';
 
   @override
-  String get oneViewXpClaimNext => 'Next';
+  String get oneViewXpClaimNext => 'Siguiente';
 
   @override
-  String get oneViewXpClaimDone => 'Done';
+  String get oneViewXpClaimDone => 'Listo';
 
   @override
   String oneViewXpClaimFor(String name) {
-    return 'Claim for $name';
+    return 'Reclamar para $name';
   }
 
   @override
   String oneViewXpClaimStep(int current, int total) {
-    return '$current of $total';
+    return '$current de $total';
   }
 
   @override
-  String get oneViewClaimXp => 'Claim One View XP';
+  String get oneViewClaimXp => 'Reclamar XP de One View';
 
   @override
-  String get oneViewClaimXpSubtitle => 'Scan a claim QR from the table phone';
+  String get oneViewClaimXpSubtitle =>
+      'Escanea un QR de reclamación del teléfono de la mesa';
 
   @override
-  String get oneViewClaimXpScanTitle => 'Scan XP claim';
+  String get oneViewClaimXpScanTitle => 'Escanear reclamación de XP';
 
   @override
   String oneViewClaimXpApplied(int xp) {
-    return 'Claimed +$xp XP';
+    return 'Reclamados +$xp XP';
   }
 
   @override
   String get oneViewClaimXpAlready =>
-      'That claim was already used on this phone.';
+      'Esa reclamación ya se usó en este teléfono.';
 
   @override
   String get oneViewClaimXpWrongProfile =>
-      'This claim is for a different Life Spark profile.';
+      'Esta reclamación es para otro perfil de Life Spark.';
 
   @override
-  String get oneViewClaimXpFailed => 'Could not claim XP. Try again.';
+  String get oneViewClaimXpFailed =>
+      'No se pudo reclamar XP. Inténtalo de nuevo.';
 
   @override
-  String get oneViewClaimXpInvalid => 'That QR is not a One View XP claim.';
+  String get oneViewClaimXpInvalid =>
+      'Ese QR no es una reclamación de XP de One View.';
+
+  @override
+  String get oneViewClaimXpLegacy =>
+      'Esta reclamación es un código antiguo sin firma y no se puede usar. Pide al teléfono de la mesa un código firmado nuevo.';
+
+  @override
+  String get oneViewClaimXpNeedsPairing =>
+      'Empareja este teléfono con el de la mesa antes de reclamar XP. Escanea primero su código de emparejamiento.';
+
+  @override
+  String get oneViewClaimXpTampered =>
+      'No se pudo verificar esta reclamación. Puede haberse modificado después de crearla.';
+
+  @override
+  String get oneViewPairTable => 'Emparejar mesa One View';
+
+  @override
+  String get oneViewPairTableSubtitle =>
+      'Escanea el código de emparejamiento del teléfono de la mesa antes de reclamar XP';
+
+  @override
+  String get oneViewPairTableScanTitle => 'Escanear código de emparejamiento';
+
+  @override
+  String get oneViewPairTableDone =>
+      'Este teléfono está emparejado con esa mesa.';
+
+  @override
+  String get oneViewPairTableInvalid =>
+      'Ese QR no es un código de emparejamiento de One View.';
+
+  @override
+  String get oneViewShowPairing => 'Mostrar código de emparejamiento';
+
+  @override
+  String get oneViewShowPairingBody =>
+      'Tus amigos lo escanean antes de reclamar XP. El emparejamiento permite comprobar que esta mesa creó la reclamación. No demuestra que se jugara una partida.';
+
+  @override
+  String get oneViewXpTrustNote =>
+      'Una reclamación firmada indica que salió de un teléfono de mesa emparejado y no se alteró. No puede demostrar que la partida ocurrió, y quien pueda usar ese teléfono de mesa puede emitir reclamaciones.';
+
+  @override
+  String get oneViewIdentityTitle => 'Comandantes';
+
+  @override
+  String get oneViewIdentityBody =>
+      'Nombra los comandantes de este asiento. El arte de la carta va aparte. Los mazos locales siguen en el perfil de este teléfono.';
+
+  @override
+  String get oneViewIdentityPrimary => 'Comandante';
+
+  @override
+  String get oneViewIdentityPartner => 'Comandante compañero (opcional)';
+
+  @override
+  String get oneViewIdentitySave => 'Guardar comandantes';
+
+  @override
+  String get oneViewIdentityClear => 'Borrar comandantes';
+
+  @override
+  String get oneViewIdentityArtPrimary => 'Elegir arte del asiento';
+
+  @override
+  String get oneViewIdentityCorrectTitle => '¿Corregir comandantes?';
+
+  @override
+  String get oneViewIdentityCorrectBody =>
+      'La partida ya empezó. Cambiar comandantes no mueve el daño de comandante ya anotado a otro jugador.';
+
+  @override
+  String get oneViewIdentityCorrectConfirm => 'Corregir comandantes';
+
+  @override
+  String get oneViewIdentityLocked =>
+      'Los comandantes se bloquean al empezar la partida, salvo que confirmes una corrección.';
+
+  @override
+  String get oneViewIdentityPartnerLocked =>
+      'Ya hay daño de compañero anotado, así que no se puede borrar el comandante compañero.';
+
+  @override
+  String get oneViewLeaveSeat => 'Salir de la partida';
+
+  @override
+  String oneViewLeaveSeatBody(String name) {
+    return '$name saldrá. Su daño de comandante se queda, para que los oponentes no revivan.';
+  }
+
+  @override
+  String get oneViewClearSeatMistakeBody =>
+      'Limpia este asiento solo si se ocupó por error. Se quitará el daño de este asiento.';
+
+  @override
+  String get oneViewAbandonTable => 'Salir sin guardar';
+
+  @override
+  String get oneViewAbandonTableBody =>
+      'Sal de esta mesa sin registrar una partida ni dar XP.';
+
+  @override
+  String get oneViewRematch => 'Revancha';
+
+  @override
+  String get oneViewRematchBody =>
+      'Mantén asientos y comandantes, reinicia vidas y contadores, y empieza una partida nueva.';
+
+  @override
+  String get oneViewRematchKeepLayout => 'Mantener disposición';
+
+  @override
+  String get oneViewUndoConfirmTitle => '¿Deshacer el último cambio?';
+
+  @override
+  String get oneViewUndoConfirmBody =>
+      'Esto restaura el estado anterior de la mesa.';
+
+  @override
+  String get oneViewSessionCorrupt =>
+      'No se pudo leer la mesa One View guardada.';
+
+  @override
+  String get oneViewSessionSaveFailed =>
+      'No se pudo guardar la mesa. Reinténtalo para no perder nada.';
+
+  @override
+  String get oneViewSessionRetry => 'Reintentar';
+
+  @override
+  String oneViewPickWinnerSuggested(String name) {
+    return 'Ganador sugerido: $name';
+  }
+
+  @override
+  String get oneViewPickWinnerOverrideTitle => '¿Elegir otro ganador?';
+
+  @override
+  String get oneViewPickWinnerOverrideBody =>
+      'Queda un jugador en la partida. Confirma si quieres registrar otro ganador.';
+
+  @override
+  String get oneViewPickWinnerUnresolved =>
+      'No queda un único jugador en la partida. Elige un ganador o registra que no hay ganador.';
+
+  @override
+  String get oneViewPickWinnerManual => 'Ganador manual';
+
+  @override
+  String oneViewDepartedDamage(String name) {
+    return '$name (salió)';
+  }
+
+  @override
+  String get oneViewMatchRecordedNeutral =>
+      'Partida guardada en este teléfono sin resultado clasificado.';
 
   @override
   String get hostLobbyTitle => 'Sala del anfitrión';
@@ -1258,10 +1418,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay datos de jugadores guardados para esta partida.';
 
   @override
+  String get profileResultWin => 'Victoria';
+
+  @override
   String get profileResultConcede => 'Rendición';
 
   @override
   String get profileResultLoss => 'Derrota';
+
+  @override
+  String get profileResultUnresolved => 'Sin ganador';
+
+  @override
+  String get profileResultHosted => 'Anfitrión';
 
   @override
   String get decksEmptyTitle => 'Crea tu biblioteca de mazos';
@@ -3822,55 +3991,67 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get oneViewExtraModes => 'Extra modes';
+  String get oneViewExtraModes => 'Modos extra';
 
   @override
   String oneViewUseProfile(String name) {
-    return 'Use $name';
+    return 'Usar $name';
   }
 
   @override
   String get oneViewDeckStyleMissing =>
-      'Some decks need a style. Set it in Decks to use them here.';
+      'Algunos mazos necesitan un estilo. Configúralo en Mazos para usarlos aquí.';
 
   @override
   String oneViewResetLifeBody(int life) {
-    return 'Reset life totals to $life and clear poison and commander damage?';
+    return '¿Reiniciar la vida a $life y borrar veneno y daño de comandante?';
   }
 
   @override
-  String get oneViewAttackHint => 'Choose damage type, then tap a player.';
+  String get oneViewAttackHint =>
+      'Toca a un jugador para aplicar el daño seleccionado.';
 
   @override
-  String get oneViewDone => 'Done';
+  String get oneViewDone => 'Listo';
 
   @override
-  String get oneViewRollAgain => 'Roll again';
+  String get oneViewRollAgain => 'Tirar otra vez';
 
   @override
   String get oneViewScanProfileHint =>
-      'Place your friend’s profile QR inside the frame.';
+      'Coloca el QR de perfil de tu amigo dentro del marco.';
 
   @override
-  String get oneViewScanXpHint => 'Place the XP claim QR inside the frame.';
+  String get oneViewScanXpHint =>
+      'Coloca el QR de reclamación de XP dentro del marco.';
 
   @override
   String get oneViewInvalidProfileQr =>
-      'This is not a profile QR. Ask your friend to show their sit code.';
+      'Esto no es un QR de perfil. Pide a tu amigo que muestre su código de asiento.';
 
   @override
-  String get oneViewCurrentArt => 'Current art';
+  String get oneViewCurrentArt => 'Arte actual';
 
   @override
   String get oneViewCameraUnavailable =>
-      'Camera unavailable. Allow camera access in your phone settings, then reopen the scanner.';
+      'Cámara no disponible. Permite el acceso a la cámara en los ajustes del teléfono y vuelve a abrir el escáner.';
 
   @override
   String oneViewPlayerMenu(String name) {
-    return 'Options for $name';
+    return 'Opciones de $name';
   }
 
   @override
   String get oneViewAttackNeedsPlayer =>
-      'Add a player to that seat before attacking.';
+      'Añade un jugador a ese asiento antes de atacar.';
+
+  @override
+  String get oneViewQuickGuests => 'Sentar a todos como invitados';
+
+  @override
+  String get oneViewAttackPartner => 'Partner';
+
+  @override
+  String get oneViewPastXpEmpty =>
+      'No hay códigos de XP de One View guardados en este teléfono.';
 }

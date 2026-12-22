@@ -612,6 +612,161 @@ class AppLocalizationsEn extends AppLocalizations {
   String get oneViewClaimXpInvalid => 'That QR is not a One View XP claim.';
 
   @override
+  String get oneViewClaimXpLegacy =>
+      'This claim is an old unsigned code and cannot be used. Ask the table phone to share a new signed claim.';
+
+  @override
+  String get oneViewClaimXpNeedsPairing =>
+      'Pair with the table phone before claiming XP. Scan its pairing code first.';
+
+  @override
+  String get oneViewClaimXpTampered =>
+      'This claim could not be verified. It may have been changed after it was made.';
+
+  @override
+  String get oneViewPairTable => 'Pair One View table';
+
+  @override
+  String get oneViewPairTableSubtitle =>
+      'Scan the table phone pairing code before claiming XP';
+
+  @override
+  String get oneViewPairTableScanTitle => 'Scan pairing code';
+
+  @override
+  String get oneViewPairTableDone => 'This phone is paired with that table.';
+
+  @override
+  String get oneViewPairTableInvalid =>
+      'That QR is not a One View pairing code.';
+
+  @override
+  String get oneViewShowPairing => 'Show pairing code';
+
+  @override
+  String get oneViewShowPairingBody =>
+      'Friends scan this before claiming XP. Pairing lets their phone check that this table made the claim. It does not prove a match was played.';
+
+  @override
+  String get oneViewXpTrustNote =>
+      'A signed claim shows it came from a paired table phone and was not altered. It cannot prove the match happened, and anyone who can use that table phone can issue claims.';
+
+  @override
+  String get oneViewIdentityTitle => 'Commanders';
+
+  @override
+  String get oneViewIdentityBody =>
+      'Name the commanders for this seat. Card art stays separate. Local decks stay on this phone’s profile.';
+
+  @override
+  String get oneViewIdentityPrimary => 'Commander';
+
+  @override
+  String get oneViewIdentityPartner => 'Partner commander (optional)';
+
+  @override
+  String get oneViewIdentitySave => 'Save commanders';
+
+  @override
+  String get oneViewIdentityClear => 'Clear commanders';
+
+  @override
+  String get oneViewIdentityArtPrimary => 'Choose seat art';
+
+  @override
+  String get oneViewIdentityCorrectTitle => 'Correct commanders?';
+
+  @override
+  String get oneViewIdentityCorrectBody =>
+      'Play has started. Changing commanders will not move existing commander damage to a different player.';
+
+  @override
+  String get oneViewIdentityCorrectConfirm => 'Correct commanders';
+
+  @override
+  String get oneViewIdentityLocked =>
+      'Commanders are locked after play starts unless you confirm a correction.';
+
+  @override
+  String get oneViewIdentityPartnerLocked =>
+      'Partner damage is already recorded, so the partner commander cannot be cleared.';
+
+  @override
+  String get oneViewLeaveSeat => 'Leave match';
+
+  @override
+  String oneViewLeaveSeatBody(String name) {
+    return '$name will leave. Their commander damage stays, so opponents do not revive.';
+  }
+
+  @override
+  String get oneViewClearSeatMistakeBody =>
+      'Clear this seat only if it was claimed by mistake. Damage from this seat will be removed.';
+
+  @override
+  String get oneViewAbandonTable => 'Leave without saving';
+
+  @override
+  String get oneViewAbandonTableBody =>
+      'Leave this table without recording a match or awarding XP.';
+
+  @override
+  String get oneViewRematch => 'Rematch';
+
+  @override
+  String get oneViewRematchBody =>
+      'Keep seating and commanders, reset life and counters, and start a new match.';
+
+  @override
+  String get oneViewRematchKeepLayout => 'Keep sitting layout';
+
+  @override
+  String get oneViewUndoConfirmTitle => 'Undo last change?';
+
+  @override
+  String get oneViewUndoConfirmBody =>
+      'This restores the previous table state.';
+
+  @override
+  String get oneViewSessionCorrupt =>
+      'The saved One View table could not be read.';
+
+  @override
+  String get oneViewSessionSaveFailed =>
+      'The table could not be saved. Retry so nothing is lost.';
+
+  @override
+  String get oneViewSessionRetry => 'Retry';
+
+  @override
+  String oneViewPickWinnerSuggested(String name) {
+    return 'Suggested winner: $name';
+  }
+
+  @override
+  String get oneViewPickWinnerOverrideTitle => 'Choose a different winner?';
+
+  @override
+  String get oneViewPickWinnerOverrideBody =>
+      'One player is still in the game. Confirm if you want to record a different winner.';
+
+  @override
+  String get oneViewPickWinnerUnresolved =>
+      'No single player is left in the game. Pick a winner or record no winner.';
+
+  @override
+  String get oneViewPickWinnerManual => 'Manual winner';
+
+  @override
+  String oneViewDepartedDamage(String name) {
+    return '$name (left)';
+  }
+
+  @override
+  String get oneViewMatchRecordedNeutral =>
+      'Match saved on this phone with no ranked result.';
+
+  @override
   String get hostLobbyTitle => 'Host Lobby';
 
   @override
@@ -1253,10 +1408,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'No player details saved for this match.';
 
   @override
+  String get profileResultWin => 'Win';
+
+  @override
   String get profileResultConcede => 'Concede';
 
   @override
   String get profileResultLoss => 'Loss';
+
+  @override
+  String get profileResultUnresolved => 'No winner';
+
+  @override
+  String get profileResultHosted => 'Hosted';
 
   @override
   String get decksEmptyTitle => 'Build your deck library';
@@ -3823,7 +3987,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get oneViewAttackHint => 'Choose damage type, then tap a player.';
+  String get oneViewAttackHint => 'Tap a player to deal the selected damage.';
 
   @override
   String get oneViewDone => 'Done';
@@ -3857,4 +4021,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get oneViewAttackNeedsPlayer =>
       'Add a player to that seat before attacking.';
+
+  @override
+  String get oneViewQuickGuests => 'Seat everyone as guests';
+
+  @override
+  String get oneViewAttackPartner => 'Partner';
+
+  @override
+  String get oneViewPastXpEmpty => 'No saved One View XP codes on this phone.';
 }

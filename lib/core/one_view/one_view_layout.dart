@@ -126,6 +126,18 @@ bool oneViewSeatUpsideDown(SeatSplit split, int seatIndex) {
   return oneViewBandUpsideDown(band.$1, band.$2);
 }
 
+/// True when a seat dialog should rotate so it faces that player.
+bool oneViewSeatFacesDown({
+  required OneViewSeatLayout layout,
+  required int seatCount,
+  required int seatIndex,
+  required bool flipped,
+}) {
+  final resolved =
+      layout.fits(seatCount) ? layout : OneViewSeatLayout.defaultFor(seatCount);
+  return oneViewSeatUpsideDown(resolved.split, seatIndex) != flipped;
+}
+
 /// A band is the far side when its midpoint is above the middle of the table.
 bool oneViewBandUpsideDown(double start, double end) => (start + end) / 2 < 0.5;
 

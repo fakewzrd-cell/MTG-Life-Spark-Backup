@@ -50,7 +50,10 @@ import 'ranks_info_sheet.dart';
 ) {
   final ordered = List<MatchRecord>.from(matches)
     ..sort((a, b) => a.date.compareTo(b.date));
-  return computeWinStreaks([for (final m in ordered) m.result == 'win']);
+  return computeWinStreaks([
+    for (final m in ordered)
+      if (m.result != 'unresolved' && m.result != 'hosted') m.result == 'win',
+  ]);
 }
 
 double _profileLayoutTextScale(BuildContext context) {

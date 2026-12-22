@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,16 +11,14 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/game/game_constants.dart';
-import '../../core/game/game_format.dart';
+import '../../core/game/lobby_state.dart';
 import '../../core/game/game_session_events.dart';
-import '../../core/game/progression_service.dart';
 import '../../core/one_view/one_view_keyboard.dart';
 import '../../core/one_view/one_view_layout.dart';
-import '../../core/one_view/one_view_match_recording.dart';
 import '../../core/one_view/one_view_orientation.dart';
+import '../../core/one_view/one_view_finalization.dart';
 import '../../core/one_view/one_view_sit_code.dart';
 import '../../core/one_view/one_view_state.dart';
-import '../../core/one_view/one_view_xp_claim.dart';
 import '../../core/persistence/providers.dart';
 import '../../features/game/widgets/game_modal_chrome.dart';
 import '../../l10n/app_localizations.dart';
@@ -36,6 +35,7 @@ import '../game/widgets/team_colors.dart';
 import 'one_view_art_picker.dart';
 import 'one_view_attack.dart';
 import 'one_view_deck_picker.dart';
+import 'one_view_identity_sheet.dart';
 import 'one_view_layout_picker.dart';
 import 'one_view_table_tools.dart';
 import 'one_view_xp_claim_ui.dart';
@@ -63,6 +63,8 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
   int? _dragHover;
   final Set<int> _dragReached = <int>{};
   Size? _displaySize;
+  var _restoring = true;
+  OneViewResumeStatus? _resumeBlock;
 
   @override
   void initState() {
@@ -70,9 +72,67 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     WidgetsBinding.instance.addObserver(this);
     WakelockPlus.enable();
     unawaited(OneViewKeyboardLayout.hold());
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _applyTableOrientation(),
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _applyTableOrientation();
+      unawaited(_restoreSession());
+    });
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      final notifier = ref.read(oneViewProvider.notifier);
+      await notifier.resumeOrPrepare();
+      final status = notifier.lastResume;
+      if (status.kind == OneViewResumeKind.corrupt ||
+          status.kind == OneViewResumeKind.unavailable) {
+        _resumeBlock = status;
+      } else {
+        _resumeBlock = null;
+      }
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(_flushOrWarn());
+    }
+  }
+
+  Future<void> _flushOrWarn() async {
+    final notifier = ref.read(oneViewProvider.notifier);
+    final ok = await notifier.flushSession();
+    if (!ok && mounted) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.oneViewSessionSaveFailed),
+          action: SnackBarAction(
+            label: l10n.oneViewSessionRetry,
+            onPressed: () => unawaited(notifier.retrySave()),
+          ),
+        ),
+      );
+    }
+  }
+
+  bool _facesDown(int index) {
+    final table = ref.read(oneViewProvider);
+    if (index < 0 || index >= table.seats.length) return false;
+    return oneViewSeatFacesDown(
+      layout: table.layout,
+      seatCount: table.seats.length,
+      seatIndex: index,
+      flipped: table.seats[index].flipped,
     );
+  }
+
+  Widget _faceSeat(int index, Widget child) {
+    return RotatedBox(quarterTurns: _facesDown(index) ? 2 : 0, child: child);
   }
 
   @override
@@ -120,14 +180,26 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     return 48;
   }
 
+  bool _ending = false;
+
   Future<void> _leave() async {
+    if (_ending) return;
+    _ending = true;
+    try {
+      await _finishTable();
+    } finally {
+      _ending = false;
+    }
+  }
+
+  Future<void> _abandonTable() async {
     final l10n = AppLocalizations.of(context);
     final leave = await showOneViewDialog<bool>(
       context: context,
       builder:
           (ctx) => AlertDialog(
-            title: Text(l10n.oneViewEndTableTitle),
-            content: Text(l10n.oneViewEndTableBody),
+            title: Text(l10n.oneViewAbandonTable),
+            content: Text(l10n.oneViewAbandonTableBody),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
@@ -135,109 +207,252 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: Text(l10n.oneViewEndTableConfirm),
+                child: Text(l10n.oneViewAbandonTable),
               ),
             ],
           ),
     );
     if (leave != true || !mounted) return;
+    final notifier = ref.read(oneViewProvider.notifier);
+    notifier.reset();
+    await notifier.flushSession();
+    if (!mounted) return;
+    context.go(AppRoutes.lobby);
+  }
+
+  Future<void> _finishTable({bool rematch = false}) async {
+    final l10n = AppLocalizations.of(context);
+    bool? rematchKeepLayout;
+    if (rematch) {
+      rematchKeepLayout = await _confirmRematch();
+      if (rematchKeepLayout == null || !mounted) return;
+    }
+    if (!rematch) {
+      final leave = await showOneViewDialog<bool>(
+        context: context,
+        builder:
+            (ctx) => AlertDialog(
+              title: Text(l10n.oneViewEndTableTitle),
+              content: Text(l10n.oneViewEndTableBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(l10n.commonCancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(l10n.oneViewEndTableConfirm),
+                ),
+              ],
+            ),
+      );
+      if (leave != true || !mounted) return;
+    }
 
     final oneView = ref.read(oneViewProvider);
     final profile = ref.read(profileRepositoryProvider).getProfile();
-    final claimed = oneView.seats.where((s) => s.isClaimed).toList();
+    final claimed = [
+      ...oneView.seats.where((s) => s.isClaimed),
+      for (final departed in oneView.departed)
+        OneViewSeat(
+          index: -1,
+          playerId: departed.playerId,
+          username: departed.username,
+          isGuest: departed.isGuest,
+          commanderName: departed.commanderName,
+          partnerCommanderName: departed.partnerCommanderName,
+          life: 0,
+          seatColor: Colors.transparent,
+        ),
+    ];
 
-    String? winnerPlayerId;
-    if (claimed.length >= 2) {
-      final pick = await _pickWinner(claimed);
-      if (!mounted) return;
-      // Cancel aborts the whole end-table flow (table stays open).
-      if (pick == null) return;
-      winnerPlayerId = pick.winnerPlayerId;
-    }
-
-    // One match id shared by host recording + friend claim QRs.
-    final matchId = DateTime.now().millisecondsSinceEpoch.toString();
-    final snapshots = oneViewRecordingSnapshots(
-      oneView: oneView,
-      localPlayerId: profile?.playerId,
-      winnerPlayerId: winnerPlayerId,
-    );
-
-    var recordedXp = 0;
-    if (snapshots != null && snapshots.game.localPlayerId.isNotEmpty) {
-      final result = await ref
-          .read(progressionServiceProvider)
-          .recordMatch(
-            finalState: snapshots.game,
-            lobbyState: snapshots.lobby,
-            startTime: oneView.startTime ?? DateTime.now(),
-            matchId: matchId,
-          );
-      bumpProfileRevision(ref);
-      bumpDeckListRevision(ref);
-      if (result.awardsProgression && result.xpGained > 0) {
-        recordedXp = result.xpGained;
+    OneViewFinalizationResult result;
+    try {
+      String? winnerPlayerId;
+      final matchId =
+          oneView.matchId ?? (throw StateError('Missing match ID'));
+      final existing = await ref
+          .read(oneViewFinalizationServiceProvider)
+          .load(matchId);
+      if (existing != null) {
+        winnerPlayerId = existing.winnerPlayerId;
+      } else if (claimed.length >= 2) {
+        final pick = await _pickWinner(claimed, oneView);
+        if (!mounted) return;
+        if (pick == null) return;
+        winnerPlayerId = pick.winnerPlayerId;
       }
-    }
 
-    // Cross-phone XP only when the table itself would award progression.
-    final claimSeats =
-        claimed.length >= 2
-            ? oneViewXpClaimSeats(
-              oneView: oneView,
-              localPlayerId: profile?.playerId,
-            )
-            : const <OneViewSeat>[];
-    if (mounted && claimSeats.isNotEmpty) {
-      final start = oneView.startTime ?? DateTime.now();
-      final durationSeconds = DateTime.now().difference(start).inSeconds;
-      final claims =
-          claimSeats.map((seat) {
-            final opponents =
-                claimed
-                    .where((s) => s.playerId != seat.playerId)
-                    .map((s) => s.displayName)
-                    .toList();
-            return (
-              seat: seat,
-              payload: OneViewXpClaim.build(
-                matchId: matchId,
-                playerId: seat.playerId!,
-                username: seat.displayName,
-                won: winnerPlayerId != null && winnerPlayerId == seat.playerId,
-                playerCount: claimed.length,
-                format: oneView.config.format.displayName,
-                startingLife: oneView.config.startingLife,
-                commanderName: seat.commanderName,
-                opponentNames: opponents,
-                durationSeconds: durationSeconds,
-              ),
-            );
-          }).toList();
-      await showOneViewXpClaimHandoffSheet(context: context, claims: claims);
-    }
-
-    if (mounted && recordedXp > 0) {
+      result = await ref
+          .read(oneViewFinalizationServiceProvider)
+          .finalize(
+            table: oneView,
+            winnerPlayerId: winnerPlayerId,
+            localPlayerId: profile?.playerId,
+          );
+    } catch (_) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.oneViewMatchRecorded(recordedXp))),
+        SnackBar(
+          content: Text(l10n.oneViewSessionSaveFailed),
+          action: SnackBarAction(
+            label: l10n.oneViewSessionRetry,
+            onPressed: () => unawaited(_finishTable(rematch: rematch)),
+          ),
+        ),
+      );
+      return;
+    }
+    bumpProfileRevision(ref);
+    bumpDeckListRevision(ref);
+
+    if (mounted && result.journal.claims.isNotEmpty) {
+      try {
+        final box = await Hive.openBox<String>('oneViewOutgoingXp');
+        for (final claim in result.journal.claims) {
+          await box.put('${result.journal.matchId}:${claim.playerId}', claim.payload);
+        }
+      } catch (error) {
+        debugPrint('One View outgoing XP history unavailable: $error');
+      }
+      if (!mounted) return;
+      await showOneViewXpClaimHandoffSheet(
+        context: context,
+        claims: [
+          for (final claim in result.journal.claims)
+            (
+              seat: OneViewSeat(
+                index: 0,
+                playerId: claim.playerId,
+                username: claim.username,
+                life: oneView.config.startingLife,
+                seatColor: Colors.transparent,
+              ),
+              payload: claim.payload,
+            ),
+        ],
       );
     }
 
-    ref.read(oneViewProvider.notifier).reset();
+    if (!mounted) return;
+    if (result.recordedXp > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.oneViewMatchRecorded(result.recordedXp))),
+      );
+    } else if (result.journal.neutral) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.oneViewMatchRecordedNeutral)),
+      );
+    }
+
+    final notifier = ref.read(oneViewProvider.notifier);
+    if (rematch) {
+      notifier.rematch(keepLayout: rematchKeepLayout ?? true);
+      await notifier.flushSession();
+      return;
+    }
+
+    final keepLayout = await _confirmRematch(allowSkip: true);
+    if (keepLayout != null && mounted) {
+      notifier.rematch(keepLayout: keepLayout);
+      await notifier.flushSession();
+      return;
+    }
+
+    notifier.reset();
+    await notifier.flushSession();
     if (!mounted) return;
     context.go(AppRoutes.lobby);
+  }
+
+  /// Returns whether to keep the sitting layout, or null when rematch is skipped.
+  Future<bool?> _confirmRematch({bool allowSkip = false}) async {
+    final l10n = AppLocalizations.of(context);
+    var keepLayout = true;
+    return showOneViewDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              return AlertDialog(
+                title: Text(l10n.oneViewRematch),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l10n.oneViewRematchBody),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: keepLayout,
+                      onChanged:
+                          (value) => setDialogState(
+                            () => keepLayout = value ?? true,
+                          ),
+                      title: Text(l10n.oneViewRematchKeepLayout),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: Text(
+                      allowSkip
+                          ? l10n.oneViewEndTableConfirm
+                          : l10n.commonCancel,
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, keepLayout),
+                    child: Text(l10n.oneViewRematch),
+                  ),
+                ],
+              );
+            },
+          ),
+    );
   }
 
   /// Picks a winner, or skip (no winner). Returns null when the user cancels
   /// (abort end-table).
   Future<({String? winnerPlayerId})?> _pickWinner(
     List<OneViewSeat> claimed,
+    OneViewState table,
   ) async {
     final l10n = AppLocalizations.of(context);
+    final suggested = table.suggestedWinner;
     return showOneViewDialog<({String? winnerPlayerId})>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) {
+        Future<void> choose(String? winnerId) async {
+          if (suggested != null &&
+              winnerId != null &&
+              winnerId != suggested.playerId) {
+            final confirmed = await showOneViewDialog<bool>(
+              context: ctx,
+              builder:
+                  (confirmCtx) => AlertDialog(
+                    title: Text(l10n.oneViewPickWinnerOverrideTitle),
+                    content: Text(l10n.oneViewPickWinnerOverrideBody),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(confirmCtx, false),
+                        child: Text(l10n.commonCancel),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(confirmCtx, true),
+                        child: Text(l10n.oneViewPickWinnerManual),
+                      ),
+                    ],
+                  ),
+            );
+            if (confirmed != true) return;
+          }
+          if (ctx.mounted) {
+            Navigator.pop(ctx, (winnerPlayerId: winnerId));
+          }
+        }
+
         return OneViewMenuDialog(
           title: l10n.oneViewPickWinnerTitle,
           child: Column(
@@ -245,23 +460,34 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.oneViewPickWinnerBody,
+                suggested != null
+                    ? l10n.oneViewPickWinnerSuggested(suggested.displayName)
+                    : table.outcomeUnresolved
+                    ? l10n.oneViewPickWinnerUnresolved
+                    : l10n.oneViewPickWinnerBody,
                 style: OneViewChrome.dialogBodyStyle(ctx),
               ),
               const SizedBox(height: 12),
-              for (final seat in claimed)
+              if (suggested != null)
                 OneViewMenuAction(
-                  icon: Icons.person_outline_rounded,
-                  leading: OneViewPortrait(url: seat.cardArtUrl, size: 36),
-                  label: seat.displayName,
-                  onTap:
-                      () => Navigator.pop(ctx, (winnerPlayerId: seat.playerId)),
+                  icon: Icons.emoji_events_outlined,
+                  leading: OneViewPortrait(url: suggested.cardArtUrl, size: 36),
+                  label: suggested.displayName,
+                  onTap: () => choose(suggested.playerId),
                 ),
+              for (final seat in claimed)
+                if (suggested == null || seat.playerId != suggested.playerId)
+                  OneViewMenuAction(
+                    icon: Icons.person_outline_rounded,
+                    leading: OneViewPortrait(url: seat.cardArtUrl, size: 36),
+                    label: seat.displayName,
+                    onTap: () => choose(seat.playerId),
+                  ),
               const Divider(height: 24),
               OneViewMenuAction(
                 icon: Icons.remove_rounded,
                 label: l10n.oneViewPickWinnerSkip,
-                onTap: () => Navigator.pop(ctx, (winnerPlayerId: null)),
+                onTap: () => choose(null),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
@@ -330,8 +556,12 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
   /// A claimed opponent. The attacker's own card and empty seats stay plain.
   int? _opponentSeat(int? seat, int from) {
     if (seat == null || seat == from) return null;
-    final seats = ref.read(oneViewProvider).seats;
-    if (seat < 0 || seat >= seats.length || !seats[seat].isClaimed) {
+    final table = ref.read(oneViewProvider);
+    final seats = table.seats;
+    if (seat < 0 ||
+        seat >= seats.length ||
+        !seats[seat].isClaimed ||
+        seats[seat].eliminationReason(table.config) != null) {
       return null;
     }
     return seat;
@@ -354,7 +584,9 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     }
     final table = ref.read(oneViewProvider);
     final seats = table.seats;
-    if (from >= seats.length || !seats[from].isClaimed) {
+    if (from >= seats.length ||
+        !seats[from].isClaimed ||
+        seats[from].eliminationReason(table.config) != null) {
       settle();
       return;
     }
@@ -365,7 +597,9 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
       centerOnly: false,
       includeEmpty: true,
     );
-    bool claimed(int index) => seats[index].isClaimed;
+    bool claimed(int index) =>
+        seats[index].isClaimed &&
+        seats[index].eliminationReason(table.config) == null;
     // Samples exist only after the finger has already traveled far enough.
     // Ending back on your own card must still count the players you crossed.
     final alongThePath = oneViewAttackTargets(
@@ -409,7 +643,9 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           _attack = (
             from: from,
             targets: targets,
-            faceDown: oneViewSeatUpsideDown(layout.split, from),
+            faceDown:
+                oneViewSeatUpsideDown(layout.split, from) !=
+                seats[from].flipped,
           ),
     );
   }
@@ -452,11 +688,46 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(oneViewProvider);
 
-    if (!state.started || state.seats.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        context.go(AppRoutes.oneViewSetup);
-      });
+    if (_resumeBlock != null) {
+      return Scaffold(
+        backgroundColor: colors.backgroundPrimary,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(LayoutTokens.gr4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.oneViewSessionCorrupt,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: colors.textPrimary),
+                ),
+                const SizedBox(height: LayoutTokens.gr3),
+                FilledButton(
+                  onPressed: () async {
+                    setState(() {
+                      _restoring = true;
+                      _resumeBlock = null;
+                    });
+                    await ref.read(oneViewProvider.notifier).retryResume();
+                    await _restoreSession();
+                  },
+                  child: Text(l10n.oneViewSessionRetry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_restoring || !state.started || state.seats.isEmpty) {
+      if (!_restoring) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          context.go(AppRoutes.oneViewSetup);
+        });
+      }
       return Scaffold(
         backgroundColor: colors.backgroundPrimary,
         body: const Center(child: CircularProgressIndicator()),
@@ -465,66 +736,82 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
 
     _syncSeatKeys(state.seats.length);
 
-    return Scaffold(
-      backgroundColor: colors.backgroundPrimary,
-      // The activity keeps its size while this route is open. Menus lift
-      // themselves. The table must not reflow when the keyboard appears.
-      resizeToAvoidBottomInset: false,
-      // Inset seats from status / nav / cutout so +/- and life never sit
-      // under system chrome. No reserved tool bar — only system SafeArea.
-      body: MediaQuery.removeViewInsets(
-        context: context,
-        removeBottom: true,
-        child: SafeArea(
-          maintainBottomViewPadding: true,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Listener(
-                onPointerDown: _onTablePointerDown,
-                onPointerMove: _onTablePointerMove,
-                onPointerUp: _onTablePointerUp,
-                onPointerCancel: _onTablePointerCancel,
-                child: _SeatLayout(
-                  seats: state.seats,
-                  layout: state.layout,
-                  teamsEnabled: state.config.teamsEnabled,
-                  cardKeys: _seatCardKeys,
-                  attackHover: _dragHover,
-                  attackReached: _dragReached,
-                  onSeatTap: (i) => _onSeatTap(i, state.seats[i]),
-                  onLifeDelta: (i, d) {
-                    ref.read(oneViewProvider.notifier).adjustLife(i, d);
-                  },
-                ),
-              ),
-              Align(
-                alignment: _hubAlignment(state.seats.length),
-                child: _CenterHub(
-                  size: _hubSize(state.seats.length),
-                  onOpen: () => _showHubMenu(l10n),
-                ),
-              ),
-              if (_diceAnnouncement != null)
-                Positioned.fill(
-                  child: OneViewDiceOverlay(
-                    announcement: _diceAnnouncement!,
-                    onDismiss: () => setState(() => _diceAnnouncement = null),
-                  ),
-                ),
-              if (_attack != null)
-                Positioned.fill(
-                  child: OneViewAttackOverlay(
-                    attackerIndex: _attack!.from,
-                    defenderIndexes: _attack!.targets,
-                    faceAttackerUpsideDown: _attack!.faceDown,
-                    onDismiss: () {
-                      if (!mounted) return;
-                      setState(() => _attack = null);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_attack != null) {
+          setState(() => _attack = null);
+        } else if (_diceAnnouncement != null) {
+          setState(() => _diceAnnouncement = null);
+        } else {
+          unawaited(_leave());
+        }
+      },
+      child: Scaffold(
+        backgroundColor: colors.backgroundPrimary,
+        // The activity keeps its size while this route is open. Menus lift
+        // themselves. The table must not reflow when the keyboard appears.
+        resizeToAvoidBottomInset: false,
+        // Inset seats from status / nav / cutout so +/- and life never sit
+        // under system chrome. No reserved tool bar — only system SafeArea.
+        body: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: SafeArea(
+            maintainBottomViewPadding: true,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Listener(
+                  onPointerDown: _onTablePointerDown,
+                  onPointerMove: _onTablePointerMove,
+                  onPointerUp: _onTablePointerUp,
+                  onPointerCancel: _onTablePointerCancel,
+                  child: _SeatLayout(
+                    seats: state.seats,
+                    layout: state.layout,
+                    teamsEnabled: state.config.teamsEnabled,
+                    config: state.config,
+                    activePlayerId: state.activePlayerId,
+                    turnStartedAt: state.turnStartedAt,
+                    cardKeys: _seatCardKeys,
+                    attackHover: _dragHover,
+                    attackReached: _dragReached,
+                    onSeatTap: (i) => _onSeatTap(i, state.seats[i]),
+                    onLifeDelta: (i, d) {
+                      ref.read(oneViewProvider.notifier).adjustLife(i, d);
                     },
                   ),
                 ),
-            ],
+                Align(
+                  alignment: _hubAlignment(state.seats.length),
+                  child: _CenterHub(
+                    size: _hubSize(state.seats.length),
+                    onOpen: () => _showHubMenu(l10n),
+                  ),
+                ),
+                if (_diceAnnouncement != null)
+                  Positioned.fill(
+                    child: OneViewDiceOverlay(
+                      announcement: _diceAnnouncement!,
+                      onDismiss: () => setState(() => _diceAnnouncement = null),
+                    ),
+                  ),
+                if (_attack != null)
+                  Positioned.fill(
+                    child: OneViewAttackOverlay(
+                      attackerIndex: _attack!.from,
+                      defenderIndexes: _attack!.targets,
+                      faceAttackerUpsideDown: _attack!.faceDown,
+                      onDismiss: () {
+                        if (!mounted) return;
+                        setState(() => _attack = null);
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -544,58 +831,61 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     await showOneViewDialog<void>(
       context: context,
       builder: (ctx) {
-        return OneViewMenuDialog(
-          title: l10n.oneViewClaimSeatTitle,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OneViewMenuAction(
-                icon: Icons.person_rounded,
-                label: l10n.oneViewSitAsMe,
-                subtitle:
-                    ref.read(profileRepositoryProvider).getProfile() == null
-                        ? l10n.oneViewSitAsMeSubtitle
-                        : l10n.oneViewUseProfile(
-                          ref
-                              .read(profileRepositoryProvider)
-                              .getProfile()!
-                              .username,
-                        ),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final ok = ref
-                      .read(oneViewProvider.notifier)
-                      .claimAsMe(seatIndex);
-                  if (!ok && mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.oneViewSitBlocked)),
-                    );
-                    return;
-                  }
-                  if (!mounted) return;
-                  await showOneViewDeckPicker(context, ref, seatIndex);
-                },
-              ),
-              OneViewMenuAction(
-                icon: Icons.qr_code_scanner_rounded,
-                label: l10n.oneViewLoadViaQr,
-                subtitle: l10n.oneViewLoadViaQrSubtitle,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _scanSitCode(seatIndex);
-                },
-              ),
-              OneViewMenuAction(
-                icon: Icons.person_outline_rounded,
-                label: l10n.oneViewSitAsGuest,
-                subtitle: l10n.oneViewSitAsGuestSubtitle,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _guestNameThenClaim(seatIndex);
-                },
-              ),
-            ],
+        return _faceSeat(
+          seatIndex,
+          OneViewMenuDialog(
+            title: l10n.oneViewClaimSeatTitle,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OneViewMenuAction(
+                  icon: Icons.person_rounded,
+                  label: l10n.oneViewSitAsMe,
+                  subtitle:
+                      ref.read(profileRepositoryProvider).getProfile() == null
+                          ? l10n.oneViewSitAsMeSubtitle
+                          : l10n.oneViewUseProfile(
+                            ref
+                                .read(profileRepositoryProvider)
+                                .getProfile()!
+                                .username,
+                          ),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final ok = ref
+                        .read(oneViewProvider.notifier)
+                        .claimAsMe(seatIndex);
+                    if (!ok && mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.oneViewSitBlocked)),
+                      );
+                      return;
+                    }
+                    if (!mounted) return;
+                    await showOneViewDeckPicker(context, ref, seatIndex);
+                  },
+                ),
+                OneViewMenuAction(
+                  icon: Icons.qr_code_scanner_rounded,
+                  label: l10n.oneViewLoadViaQr,
+                  subtitle: l10n.oneViewLoadViaQrSubtitle,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await _scanSitCode(seatIndex);
+                  },
+                ),
+                OneViewMenuAction(
+                  icon: Icons.person_outline_rounded,
+                  label: l10n.oneViewSitAsGuest,
+                  subtitle: l10n.oneViewSitAsGuestSubtitle,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await _guestNameThenClaim(seatIndex);
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -608,16 +898,19 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     final name = await showOneViewDialog<String>(
       context: context,
       builder: (ctx) {
-        return OneViewFormDialog(
-          title: l10n.oneViewGuestNameTitle,
-          submitLabel: l10n.oneViewSitAsGuest,
-          onSubmit: () => Navigator.pop(ctx, controller.text),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(hintText: l10n.oneViewGuestNameHint),
-            onSubmitted: (v) => Navigator.pop(ctx, v),
+        return _faceSeat(
+          seatIndex,
+          OneViewFormDialog(
+            title: l10n.oneViewGuestNameTitle,
+            submitLabel: l10n.oneViewSitAsGuest,
+            onSubmit: () => Navigator.pop(ctx, controller.text),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(hintText: l10n.oneViewGuestNameHint),
+              onSubmitted: (v) => Navigator.pop(ctx, v),
+            ),
           ),
         );
       },
@@ -629,7 +922,9 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     });
     // Cancel / dismiss must not claim a seat.
     if (!mounted || name == null) return;
-    ref.read(oneViewProvider.notifier).claimAsGuest(seatIndex, name: name);
+    final guestName =
+        name.trim().isEmpty ? l10n.oneViewSitAsGuest : name.trim();
+    ref.read(oneViewProvider.notifier).claimAsGuest(seatIndex, name: guestName);
   }
 
   Future<void> _renameSeat(int seatIndex, {required bool faceDown}) async {
@@ -714,7 +1009,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
         table.layout.fits(table.seats.length)
             ? table.layout
             : OneViewSeatLayout.defaultFor(table.seats.length);
-    final faceDown = oneViewSeatUpsideDown(layout.split, index);
+    final faceDown = oneViewSeatUpsideDown(layout.split, index) != seat.flipped;
     await showOneViewDialog<void>(
       context: context,
       builder: (ctx) {
@@ -727,14 +1022,14 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                   (s) => s.seats.firstWhere((x) => x.index == index),
                 ),
               );
-              final allSeats = ref.watch(
-                oneViewProvider.select((s) => s.seats),
-              );
+              final table = ref.watch(oneViewProvider);
+              final allSeats = table.seats;
               final colors = AppColorTokens.of(context);
               final notifier = ref.read(oneViewProvider.notifier);
               final others = allSeats.where(
                 (s) => s.index != index && s.isClaimed,
               );
+              final commanderEnabled = table.commanderDamageEnabled;
               return OneViewMenuDialog(
                 maxWidth: 560,
                 titleWidget: Text(
@@ -757,66 +1052,189 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                       onMinus: () => notifier.adjustPoison(index, -1),
                       onPlus: () => notifier.adjustPoison(index, 1),
                     ),
-                    const SizedBox(height: LayoutTokens.gr4),
-                    _SeatMenuLabel(l10n.oneViewCommanderDamageLabel),
-                    if (others.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          top: LayoutTokens.gr1,
-                          bottom: LayoutTokens.gr2,
-                        ),
-                        child: Text(
-                          l10n.oneViewCommanderDamageEmpty,
-                          style: OneViewChrome.dialogBodyStyle(context),
-                        ),
-                      )
-                    else
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight:
-                              allSeats.length >= 5
-                                  ? math.min(
-                                    216,
-                                    MediaQuery.sizeOf(context).height * 0.3,
-                                  )
-                                  : double.infinity,
-                        ),
-                        child: SingleChildScrollView(
-                          primary: false,
-                          child: Column(
-                            children: [
-                              for (final from in others)
-                                _SeatCounterRow(
-                                  label: from.displayName,
-                                  portraitUrl: from.cardArtUrl,
-                                  showPortrait: true,
-                                  value:
-                                      live.commanderDamageFrom[from.index] ?? 0,
-                                  lethal:
-                                      (live.commanderDamageFrom[from.index] ??
-                                          0) >=
-                                      GameConstants.commanderDamageKo,
-                                  minusLabel: l10n.lifeA11yDecrease,
-                                  plusLabel: l10n.lifeA11yIncrease,
-                                  onMinus:
-                                      () => notifier.adjustCommanderDamage(
-                                        targetSeatIndex: index,
-                                        fromSeatIndex: from.index,
-                                        delta: -1,
-                                      ),
-                                  onPlus:
-                                      () => notifier.adjustCommanderDamage(
-                                        targetSeatIndex: index,
-                                        fromSeatIndex: from.index,
-                                        delta: 1,
-                                      ),
-                                ),
-                            ],
+                    if (commanderEnabled) ...[
+                      const SizedBox(height: LayoutTokens.gr4),
+                      _SeatMenuLabel(l10n.oneViewCommanderDamageLabel),
+                      if (others.isEmpty && table.departed.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: LayoutTokens.gr1,
+                            bottom: LayoutTokens.gr2,
+                          ),
+                          child: Text(
+                            l10n.oneViewCommanderDamageEmpty,
+                            style: OneViewChrome.dialogBodyStyle(context),
+                          ),
+                        )
+                      else
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight:
+                                allSeats.length >= 5
+                                    ? math.min(
+                                      216,
+                                      MediaQuery.sizeOf(context).height * 0.3,
+                                    )
+                                    : double.infinity,
+                          ),
+                          child: SingleChildScrollView(
+                            primary: false,
+                            child: Column(
+                              children: [
+                                for (final from in others) ...[
+                                  _SeatCounterRow(
+                                    label: from.displayName,
+                                    portraitUrl: from.cardArtUrl,
+                                    showPortrait: true,
+                                    value:
+                                        live.commanderDamageFrom[from.index] ??
+                                        0,
+                                    lethal:
+                                        (live.commanderDamageFrom[from.index] ??
+                                            0) >=
+                                        GameConstants.commanderDamageKo,
+                                    minusLabel: l10n.lifeA11yDecrease,
+                                    plusLabel: l10n.lifeA11yIncrease,
+                                    onMinus:
+                                        () => notifier.adjustCommanderDamage(
+                                          targetSeatIndex: index,
+                                          fromSeatIndex: from.index,
+                                          delta: -1,
+                                        ),
+                                    onPlus:
+                                        () => notifier.adjustCommanderDamage(
+                                          targetSeatIndex: index,
+                                          fromSeatIndex: from.index,
+                                          delta: 1,
+                                        ),
+                                  ),
+                                  if (from.hasPartner ||
+                                      (live.partnerDamageFrom[from.index] ??
+                                              0) >
+                                          0)
+                                    _SeatCounterRow(
+                                      label:
+                                          from.partnerCommanderName ??
+                                          l10n.oneViewAttackPartner,
+                                      portraitUrl:
+                                          from.partnerCommanderImageUrl,
+                                      showPortrait: true,
+                                      value:
+                                          live.partnerDamageFrom[from.index] ??
+                                          0,
+                                      lethal:
+                                          (live.partnerDamageFrom[from.index] ??
+                                              0) >=
+                                          GameConstants.commanderDamageKo,
+                                      minusLabel: l10n.lifeA11yDecrease,
+                                      plusLabel: l10n.lifeA11yIncrease,
+                                      onMinus:
+                                          () => notifier.adjustCommanderDamage(
+                                            targetSeatIndex: index,
+                                            fromSeatIndex: from.index,
+                                            delta: -1,
+                                            fromPartner: true,
+                                          ),
+                                      onPlus:
+                                          () => notifier.adjustCommanderDamage(
+                                            targetSeatIndex: index,
+                                            fromSeatIndex: from.index,
+                                            delta: 1,
+                                            fromPartner: true,
+                                          ),
+                                    ),
+                                ],
+                                for (final departed in table.departed) ...[
+                                  _SeatCounterRow(
+                                    label: l10n.oneViewDepartedDamage(
+                                      departed.username,
+                                    ),
+                                    value:
+                                        live.departedCommanderDamageFrom[departed
+                                            .playerId] ??
+                                        0,
+                                    lethal:
+                                        (live.departedCommanderDamageFrom[departed
+                                                .playerId] ??
+                                            0) >=
+                                        GameConstants.commanderDamageKo,
+                                    minusLabel: l10n.lifeA11yDecrease,
+                                    plusLabel: l10n.lifeA11yIncrease,
+                                    onMinus:
+                                        () => notifier
+                                            .adjustDepartedCommanderDamage(
+                                              targetSeatIndex: index,
+                                              fromPlayerId: departed.playerId,
+                                              delta: -1,
+                                            ),
+                                    onPlus:
+                                        () => notifier
+                                            .adjustDepartedCommanderDamage(
+                                              targetSeatIndex: index,
+                                              fromPlayerId: departed.playerId,
+                                              delta: 1,
+                                            ),
+                                  ),
+                                  if (departed.hasPartner ||
+                                      live.sourceHasPartnerDamage(
+                                        departed.playerId,
+                                      ))
+                                    _SeatCounterRow(
+                                      label:
+                                          departed.partnerCommanderName ??
+                                          l10n.oneViewAttackPartner,
+                                      value:
+                                          live.departedPartnerDamageFrom[departed
+                                              .playerId] ??
+                                          0,
+                                      lethal:
+                                          (live.departedPartnerDamageFrom[departed
+                                                  .playerId] ??
+                                              0) >=
+                                          GameConstants.commanderDamageKo,
+                                      minusLabel: l10n.lifeA11yDecrease,
+                                      plusLabel: l10n.lifeA11yIncrease,
+                                      onMinus:
+                                          () => notifier
+                                              .adjustDepartedCommanderDamage(
+                                                targetSeatIndex: index,
+                                                fromPlayerId: departed.playerId,
+                                                delta: -1,
+                                                fromPartner: true,
+                                              ),
+                                      onPlus:
+                                          () => notifier
+                                              .adjustDepartedCommanderDamage(
+                                                targetSeatIndex: index,
+                                                fromPlayerId: departed.playerId,
+                                                delta: 1,
+                                                fromPartner: true,
+                                              ),
+                                    ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                    ],
                     const SizedBox(height: LayoutTokens.gr3),
                     _SeatMenuLabel(l10n.oneViewMenuSeat),
+                    OneViewMenuAction(
+                      icon: Icons.rotate_right_rounded,
+                      label: l10n.cardViewerFlip,
+                      onTap: () {
+                        notifier.rotateSeat(index);
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                    OneViewMenuAction(
+                      icon: Icons.add_circle_outline_rounded,
+                      label: l10n.dialsAddCounterTitle,
+                      onTap: () async {
+                        Navigator.pop(ctx);
+                        await _showExtraCounters(index, faceDown);
+                      },
+                    ),
                     OneViewMenuAction(
                       icon: Icons.edit_outlined,
                       label: l10n.oneViewRename,
@@ -828,16 +1246,28 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                     OneViewMenuAction(
                       icon: Icons.image_outlined,
                       label: l10n.oneViewCardArt,
-                      detail:
-                          live.commanderName?.trim().isNotEmpty == true
-                              ? live.commanderName!.trim()
-                              : null,
+                      detail: live.commanderIdentity,
                       onTap: () async {
                         Navigator.pop(ctx);
                         await showOneViewArtPicker(context, ref, index);
                       },
                     ),
-                    if (!live.isGuest)
+                    OneViewMenuAction(
+                      icon: Icons.shield_outlined,
+                      label: l10n.oneViewIdentityTitle,
+                      detail: live.commanderIdentity,
+                      onTap: () async {
+                        Navigator.pop(ctx);
+                        await showOneViewIdentitySheet(context, ref, index);
+                      },
+                    ),
+                    if (!live.isGuest &&
+                        live.playerId ==
+                            ref
+                                .read(profileRepositoryProvider)
+                                .getProfile()
+                                ?.playerId &&
+                        !table.playHasBegun)
                       OneViewMenuAction(
                         icon: Icons.style_outlined,
                         label: l10n.oneViewChangeDeck,
@@ -852,13 +1282,95 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                       ),
                       child: Divider(height: 1, color: colors.borderSubtle),
                     ),
+                    if (table.playHasBegun)
+                      OneViewMenuAction(
+                        icon: Icons.logout_rounded,
+                        label: l10n.oneViewLeaveSeat,
+                        color: colors.error,
+                        onTap: () async {
+                          final confirmed = await showOneViewDialog<bool>(
+                            context: context,
+                            builder:
+                                (dialogContext) => _faceSeat(
+                                  index,
+                                  AlertDialog(
+                                    title: Text(l10n.oneViewLeaveSeat),
+                                    content: Text(
+                                      l10n.oneViewLeaveSeatBody(
+                                        live.displayName,
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed:
+                                            () => Navigator.pop(
+                                              dialogContext,
+                                              false,
+                                            ),
+                                        child: Text(l10n.commonCancel),
+                                      ),
+                                      FilledButton(
+                                        onPressed:
+                                            () => Navigator.pop(
+                                              dialogContext,
+                                              true,
+                                            ),
+                                        child: Text(l10n.oneViewLeaveSeat),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                          );
+                          if (confirmed == true && ctx.mounted) {
+                            notifier.leaveSeat(index);
+                            Navigator.pop(ctx);
+                          }
+                        },
+                      ),
                     OneViewMenuAction(
-                      icon: Icons.logout_rounded,
+                      icon: Icons.person_off_outlined,
                       label: l10n.oneViewClearSeat,
                       color: colors.error,
-                      onTap: () {
-                        notifier.clearSeat(index);
-                        Navigator.pop(ctx);
+                      onTap: () async {
+                        final confirmed = await showOneViewDialog<bool>(
+                          context: context,
+                          builder:
+                              (dialogContext) => _faceSeat(
+                                index,
+                                AlertDialog(
+                                  title: Text(l10n.oneViewClearSeat),
+                                  content: Text(
+                                    table.playHasBegun
+                                        ? l10n.oneViewClearSeatMistakeBody
+                                        : l10n.oneViewRemoveSeatBody(
+                                          live.displayName,
+                                        ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed:
+                                          () => Navigator.pop(
+                                            dialogContext,
+                                            false,
+                                          ),
+                                      child: Text(l10n.commonCancel),
+                                    ),
+                                    FilledButton(
+                                      onPressed:
+                                          () => Navigator.pop(
+                                            dialogContext,
+                                            true,
+                                          ),
+                                      child: Text(l10n.oneViewClearSeat),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                        );
+                        if (confirmed == true && ctx.mounted) {
+                          notifier.clearSeat(index);
+                          Navigator.pop(ctx);
+                        }
                       },
                     ),
                   ],
@@ -868,6 +1380,60 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           ),
         );
       },
+    );
+  }
+
+  Future<void> _showExtraCounters(int index, bool faceDown) async {
+    await showOneViewDialog<void>(
+      context: context,
+      builder:
+          (ctx) => RotatedBox(
+            quarterTurns: faceDown ? 2 : 0,
+            child: Consumer(
+              builder: (context, ref, _) {
+                final l10n = AppLocalizations.of(context);
+                final seat = ref.watch(
+                  oneViewProvider.select((s) => s.seats[index]),
+                );
+                final notifier = ref.read(oneViewProvider.notifier);
+                return OneViewMenuDialog(
+                  title: l10n.dialsAddCounterTitle,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final item in [
+                        ('energy', l10n.dialsLabelEnergy),
+                        ('experience', l10n.dialsLabelExp),
+                        ('rad', l10n.dialsLabelRad),
+                        ('treasure', l10n.dialsLabelTreasure),
+                        ('blood', l10n.dialsLabelBlood),
+                        ('clue', l10n.dialsLabelClue),
+                      ])
+                        _SeatCounterRow(
+                          label: item.$2,
+                          value: seat.extraCounters[item.$1] ?? 0,
+                          lethal: false,
+                          minusLabel: l10n.lifeA11yDecrease,
+                          plusLabel: l10n.lifeA11yIncrease,
+                          onMinus:
+                              () => notifier.adjustExtraCounter(
+                                index,
+                                item.$1,
+                                -1,
+                              ),
+                          onPlus:
+                              () => notifier.adjustExtraCounter(
+                                index,
+                                item.$1,
+                                1,
+                              ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
     );
   }
 
@@ -892,7 +1458,55 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           );
         }
 
+        final table = ref.read(oneViewProvider);
         final entries = <Widget>[
+          if (table.activePlayerId != null)
+            action(
+              icon: Icons.skip_next_rounded,
+              label: l10n.gameEndTurn,
+              onTap: () {
+                Navigator.pop(ctx);
+                ref.read(oneViewProvider.notifier).nextTurn();
+              },
+            ),
+          if (table.seats.where((s) => s.isClaimed).length > 1)
+            action(
+              icon: Icons.shuffle_rounded,
+              label: l10n.firstPlayerRollTitle,
+              onTap: () {
+                Navigator.pop(ctx);
+                ref.read(oneViewProvider.notifier).randomStartingPlayer();
+              },
+            ),
+          if (ref.read(oneViewProvider.notifier).canUndo)
+            action(
+              icon: Icons.undo_rounded,
+              label: l10n.gameBarUndo,
+              onTap: () async {
+                Navigator.pop(ctx);
+                final confirmed = await showOneViewDialog<bool>(
+                  context: context,
+                  builder:
+                      (dialogContext) => AlertDialog(
+                        title: Text(l10n.oneViewUndoConfirmTitle),
+                        content: Text(l10n.oneViewUndoConfirmBody),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext, false),
+                            child: Text(l10n.commonCancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(dialogContext, true),
+                            child: Text(l10n.gameBarUndo),
+                          ),
+                        ],
+                      ),
+                );
+                if (confirmed == true && mounted) {
+                  ref.read(oneViewProvider.notifier).undo();
+                }
+              },
+            ),
           action(
             icon: Icons.casino_rounded,
             label: l10n.tableToolsTitle,
@@ -967,6 +1581,30 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
             }
           },
         );
+        final pairing = action(
+          icon: Icons.qr_code_2_rounded,
+          label: l10n.oneViewShowPairing,
+          onTap: () async {
+            Navigator.pop(ctx);
+            await showOneViewPairingSheet(context, ref);
+          },
+        );
+        final rematch = action(
+          icon: Icons.replay_rounded,
+          label: l10n.oneViewRematch,
+          onTap: () {
+            Navigator.pop(ctx);
+            unawaited(_finishTable(rematch: true));
+          },
+        );
+        final abandon = action(
+          icon: Icons.close_rounded,
+          label: l10n.oneViewAbandonTable,
+          onTap: () {
+            Navigator.pop(ctx);
+            unawaited(_abandonTable());
+          },
+        );
         final endTable = action(
           icon: Icons.exit_to_app_rounded,
           label: l10n.oneViewEndTableConfirm,
@@ -1005,12 +1643,20 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           }
           body = Column(
             mainAxisSize: MainAxisSize.min,
-            children: [...rows, rule, resetLife, endTable],
+            children: [...rows, rule, pairing, resetLife, rematch, abandon, endTable],
           );
         } else {
           body = Column(
             mainAxisSize: MainAxisSize.min,
-            children: [...entries, rule, resetLife, endTable],
+            children: [
+              ...entries,
+              rule,
+              pairing,
+              resetLife,
+              rematch,
+              abandon,
+              endTable,
+            ],
           );
         }
 
@@ -1196,6 +1842,9 @@ class _SeatLayout extends StatelessWidget {
     required this.seats,
     required this.layout,
     required this.teamsEnabled,
+    required this.config,
+    required this.activePlayerId,
+    required this.turnStartedAt,
     required this.cardKeys,
     required this.attackHover,
     required this.attackReached,
@@ -1206,6 +1855,9 @@ class _SeatLayout extends StatelessWidget {
   final List<OneViewSeat> seats;
   final OneViewSeatLayout layout;
   final bool teamsEnabled;
+  final LobbyConfig config;
+  final String? activePlayerId;
+  final DateTime? turnStartedAt;
   final List<GlobalKey> cardKeys;
   final int? attackHover;
   final Set<int> attackReached;
@@ -1224,8 +1876,12 @@ class _SeatLayout extends StatelessWidget {
           (i, upsideDown) => _SeatTile(
             seat: seats[i],
             cardKey: cardKeys[i],
-            upsideDown: upsideDown,
+            upsideDown: upsideDown != seats[i].flipped,
+            faceDown: upsideDown != seats[i].flipped,
             teamsEnabled: teamsEnabled,
+            eliminated: seats[i].eliminationReason(config) != null,
+            active: seats[i].isClaimed && seats[i].playerId == activePlayerId,
+            turnStartedAt: config.trackTurnDuration ? turnStartedAt : null,
             attackHover: attackHover == i,
             attackReached: attackReached.contains(i),
             onTap: () => onSeatTap(i),
@@ -1240,7 +1896,11 @@ class _SeatTile extends StatelessWidget {
     required this.seat,
     required this.cardKey,
     required this.upsideDown,
+    required this.faceDown,
     required this.teamsEnabled,
+    required this.eliminated,
+    required this.active,
+    required this.turnStartedAt,
     required this.attackHover,
     required this.attackReached,
     required this.onTap,
@@ -1250,7 +1910,11 @@ class _SeatTile extends StatelessWidget {
   final OneViewSeat seat;
   final GlobalKey cardKey;
   final bool upsideDown;
+  final bool faceDown;
   final bool teamsEnabled;
+  final bool eliminated;
+  final bool active;
+  final DateTime? turnStartedAt;
   final bool attackHover;
   final bool attackReached;
   final VoidCallback onTap;
@@ -1277,6 +1941,8 @@ class _SeatTile extends StatelessWidget {
                     ? colors.primaryAccent
                     : reached
                     ? colors.primaryAccent.withValues(alpha: 0.7)
+                    : active
+                    ? colors.primaryAccent
                     : colors.borderSubtle,
             width:
                 hover
@@ -1314,13 +1980,20 @@ class _SeatTile extends StatelessWidget {
                     ),
                   )
                 else
-                  _ClaimedSeat(
-                    seat: seat,
-                    teamsEnabled: teamsEnabled,
-                    maxWidth: constraints.maxWidth,
-                    maxHeight: constraints.maxHeight,
-                    onLifeDelta: onLifeDelta,
-                    onOpenTools: onTap,
+                  Opacity(
+                    opacity: eliminated ? 0.62 : 1,
+                    child: _ClaimedSeat(
+                      seat: seat,
+                      teamsEnabled: teamsEnabled,
+                      eliminated: eliminated,
+                      active: active,
+                      turnStartedAt: turnStartedAt,
+                      maxWidth: constraints.maxWidth,
+                      maxHeight: constraints.maxHeight,
+                      onLifeDelta: onLifeDelta,
+                      onOpenTools: onTap,
+                      faceDown: faceDown,
+                    ),
                   ),
               ],
             );
@@ -1459,18 +2132,26 @@ class _ClaimedSeat extends StatefulWidget {
   const _ClaimedSeat({
     required this.seat,
     required this.teamsEnabled,
+    required this.eliminated,
+    required this.active,
+    required this.turnStartedAt,
     required this.maxWidth,
     required this.maxHeight,
     required this.onLifeDelta,
     required this.onOpenTools,
+    required this.faceDown,
   });
 
   final OneViewSeat seat;
   final bool teamsEnabled;
+  final bool eliminated;
+  final bool active;
+  final DateTime? turnStartedAt;
   final double maxWidth;
   final double maxHeight;
   final ValueChanged<int> onLifeDelta;
   final VoidCallback onOpenTools;
+  final bool faceDown;
 
   @override
   State<_ClaimedSeat> createState() => _ClaimedSeatState();
@@ -1588,7 +2269,11 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
   Future<void> _showNumberPad() async {
     final result = await showOneViewDialog<int>(
       context: context,
-      builder: (_) => LifeInputDialog(currentLife: widget.seat.life),
+      builder:
+          (_) => RotatedBox(
+            quarterTurns: widget.faceDown ? 2 : 0,
+            child: LifeInputDialog(currentLife: widget.seat.life),
+          ),
     );
     if (result == null || !mounted) return;
     final delta = result - widget.seat.life;
@@ -1636,6 +2321,8 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
     final showTeam = widget.teamsEnabled && seat.teamIndex > 0;
     final dot = (nameSize * 0.75).clamp(10.0, 16.0);
     final statusParts = <String>[
+      if (widget.eliminated) l10n.cmdBarEliminated,
+      if (widget.active) l10n.gameActiveTurn,
       if (seat.poison > 0) l10n.oneViewPoisonCount(seat.poison),
       if (seat.commanderDamageTotal > 0)
         l10n.oneViewCommanderDamageCount(seat.commanderDamageTotal),
@@ -1701,17 +2388,38 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
                             const SizedBox(width: LayoutTokens.gr1),
                           ],
                           Flexible(
-                            child: Text(
-                              seat.displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.lato(
-                                color: colors.textPrimary,
-                                fontSize: nameSize,
-                                fontWeight: FontWeight.w600,
-                                height: 1.2,
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  seat.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.lato(
+                                    color: colors.textPrimary,
+                                    fontSize: nameSize,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                if (seat.commanderIdentity != null)
+                                  Text(
+                                    seat.commanderIdentity!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.lato(
+                                      color: colors.textSecondary,
+                                      fontSize: (nameSize - 2).clamp(
+                                        10.0,
+                                        13.0,
+                                      ),
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -1783,13 +2491,11 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
                 const SizedBox(height: 4),
                 SizedBox(
                   height: 20,
-                  child: Text(
-                    statusParts.join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
+                  child: _TurnStatus(
+                    start: widget.active ? widget.turnStartedAt : null,
+                    label: statusParts.join(' · '),
                     style: GoogleFonts.lato(
-                      color: colors.emphasis,
+                      color: widget.eliminated ? colors.error : colors.emphasis,
                       fontSize: (nameSize - 2).clamp(12.0, 14.0),
                       fontWeight: FontWeight.w500,
                       height: 1.2,
@@ -1810,6 +2516,43 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [decrease, Expanded(child: cluster), increase],
+    );
+  }
+}
+
+/// Timer updates only the active player's status label.
+class _TurnStatus extends StatelessWidget {
+  const _TurnStatus({
+    required this.start,
+    required this.label,
+    required this.style,
+  });
+  final DateTime? start;
+  final String label;
+  final TextStyle style;
+  Widget _text(String value) => Text(
+    value,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.center,
+    style: style,
+  );
+  @override
+  Widget build(BuildContext context) {
+    final started = start;
+    if (started == null) return _text(label);
+    return StreamBuilder<int>(
+      stream: Stream.periodic(
+        const Duration(seconds: 1),
+        (_) => DateTime.now().difference(started).inSeconds,
+      ),
+      initialData: DateTime.now().difference(started).inSeconds,
+      builder: (context, snapshot) {
+        final seconds = (snapshot.data ?? 0).clamp(0, 1 << 30);
+        return _text(
+          '$label | ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+        );
+      },
     );
   }
 }
@@ -2098,6 +2841,59 @@ Future<void> showOneViewSitCodeSheet(
                 color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Future<void> showOneViewPairingSheet(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context);
+  final colors = AppColorTokens.of(context);
+  final String payload;
+  try {
+    payload=await ref.read(oneViewIssuerStoreProvider).pairingPayload();
+  } catch(_){
+    if(context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(l10n.oneViewClaimXpFailed)));
+    }
+    return;
+  }
+  if (!context.mounted) return;
+  await showGameBottomSheet<void>(
+    context: context,
+    builder: (ctx) {
+      return GameSheetBody(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GameSheetHeader(title: l10n.oneViewShowPairing),
+            SizedBox(height: LayoutTokens.gr2),
+            Text(
+              l10n.oneViewShowPairingBody,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.textSecondary),
+            ),
+            SizedBox(height: LayoutTokens.gr3),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: RadiusTokens.radiusXl,
+              ),
+              child: QrImageView(
+                data: payload,
+                size: 220,
+                backgroundColor: Colors.white,
+              ),
+            ),
+            SizedBox(height: LayoutTokens.gr2),
+            Text(
+              l10n.oneViewXpTrustNote,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.textSecondary, fontSize: 12),
             ),
           ],
         ),

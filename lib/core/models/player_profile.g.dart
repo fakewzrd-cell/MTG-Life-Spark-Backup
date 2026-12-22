@@ -43,13 +43,13 @@ class PlayerProfileAdapter extends TypeAdapter<PlayerProfile> {
       profileExtraStatIds:
           fields[23] == null ? [] : (fields[23] as List?)?.cast<String>(),
       playerId: fields[24] == null ? '' : fields[24] as String,
-    );
+    )..oneViewReceipts = (fields[25] as List?)?.cast<String>() ?? [];
   }
 
   @override
   void write(BinaryWriter writer, PlayerProfile obj) {
     writer
-      ..writeByte(25)
+      ..writeByte(26)
       ..writeByte(0)
       ..write(obj.username)
       ..writeByte(1)
@@ -99,7 +99,9 @@ class PlayerProfileAdapter extends TypeAdapter<PlayerProfile> {
       ..writeByte(23)
       ..write(obj.profileExtraStatIds)
       ..writeByte(24)
-      ..write(obj.playerId);
+      ..write(obj.playerId)
+      ..writeByte(25)
+      ..write(obj.oneViewReceipts);
   }
 
   @override

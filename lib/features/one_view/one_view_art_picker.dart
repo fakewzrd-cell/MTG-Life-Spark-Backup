@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/game/scryfall_service.dart';
+import '../../core/one_view/one_view_layout.dart';
 import '../../core/one_view/one_view_state.dart';
+import '../../core/persistence/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/theme/app_color_tokens.dart';
 import '../../ui/tokens/radius_tokens.dart';
@@ -22,9 +24,23 @@ Future<void> showOneViewArtPicker(
   WidgetRef ref,
   int seatIndex,
 ) async {
+  final table = ref.read(oneViewProvider);
+  final faceDown =
+      seatIndex >= 0 &&
+      seatIndex < table.seats.length &&
+      oneViewSeatFacesDown(
+        layout: table.layout,
+        seatCount: table.seats.length,
+        seatIndex: seatIndex,
+        flipped: table.seats[seatIndex].flipped,
+      );
   final openDeck = await showOneViewDialog<bool>(
     context: context,
-    builder: (ctx) => _ArtPickerSheet(seatIndex: seatIndex),
+    builder:
+        (ctx) => RotatedBox(
+          quarterTurns: faceDown ? 2 : 0,
+          child: _ArtPickerSheet(seatIndex: seatIndex),
+        ),
   );
   if (openDeck == true && context.mounted) {
     await showOneViewDeckPicker(context, ref, seatIndex);
@@ -120,8 +136,12 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
     final seat = ref.watch(
       oneViewProvider.select((s) => s.seats[widget.seatIndex]),
     );
-    final hasArt =
-        seat.commanderImageUrl != null && seat.commanderImageUrl!.isNotEmpty;
+    final localId = ref.read(profileRepositoryProvider).getProfile()?.playerId;
+    final canPickDeck = !seat.isGuest && seat.playerId == localId;
+    final artUrl = seat.cardArtUrl;
+    final artName =
+        seat.artOverrideName ?? seat.commanderIdentity ?? seat.commanderName;
+    final hasArt = artUrl != null && artUrl.isNotEmpty;
 
     final available =
         MediaQuery.sizeOf(context).height -
@@ -161,15 +181,15 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
           if (hasArt && _search.text.trim().isEmpty)
             OneViewMenuAction(
               icon: Icons.image_outlined,
-              leading: OneViewPortrait(url: seat.commanderImageUrl, size: 36),
-              label: seat.commanderName ?? l10n.oneViewCurrentArt,
+              leading: OneViewPortrait(url: artUrl, size: 36),
+              label: artName ?? l10n.oneViewCurrentArt,
               subtitle: l10n.oneViewCurrentArt,
               selected: true,
               onTap: null,
             ),
-          if (!seat.isGuest || hasArt)
+          if (canPickDeck || hasArt)
             Divider(color: colors.borderSubtle, height: 24),
-          if (!seat.isGuest)
+          if (canPickDeck)
             OneViewMenuAction(
               icon: Icons.style,
               label: l10n.oneViewCardArtUseDeck,
@@ -252,7 +272,14 @@ class _ArtPickerSheetState extends ConsumerState<_ArtPickerSheet> {
             style: OneViewChrome.menuLabelStyle(context),
           ),
           trailing:
-              ref.read(oneViewProvider).seats[widget.seatIndex].commanderName ==
+              (ref
+                              .read(oneViewProvider)
+                              .seats[widget.seatIndex]
+                              .artOverrideName ??
+                          ref
+                              .read(oneViewProvider)
+                              .seats[widget.seatIndex]
+                              .commanderName) ==
                       card.name
                   ? Icon(Icons.check_rounded, color: colors.primaryAccent)
                   : null,

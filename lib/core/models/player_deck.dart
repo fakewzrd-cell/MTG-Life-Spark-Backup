@@ -8,6 +8,10 @@ part 'player_deck.g.dart';
 
 @HiveType(typeId: 6)
 class PlayerDeck extends HiveObject {
+  @HiveField(17, defaultValue: <String>[])
+  List<String> oneViewReceipts = const [];
+
+
   @HiveField(0)
   String id;
 

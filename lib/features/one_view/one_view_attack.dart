@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -151,8 +150,6 @@ class OneViewAttackOverlay extends ConsumerStatefulWidget {
 
 class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
     with TickerProviderStateMixin {
-  static const Duration _idleLimit = Duration(seconds: 5);
-
   late final AnimationController _enter;
   late final AnimationController _flash;
   late final Animation<double> _flashOpacity;
@@ -162,9 +159,11 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
   late final Animation<double> _floatFade;
   late final Animation<Offset> _floatSlide;
 
-  Timer? _idleTimer;
-  OneViewStrikeKind? _kind;
+  OneViewStrikeKind _kind = OneViewStrikeKind.life;
+  var _fromPartner = false;
   final Map<int, int> _hits = {};
+  final List<({int defender, int amount})> _appliedHits = [];
+  int _amount = 1;
   int? _floatIndex;
   int? _floatDelta;
   var _closing = false;
@@ -216,7 +215,6 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
 
   @override
   void dispose() {
-    _idleTimer?.cancel();
     _enter.dispose();
     _flash.dispose();
     _pulse.dispose();
@@ -224,16 +222,9 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
     super.dispose();
   }
 
-  void _armIdle() {
-    _idleTimer?.cancel();
-    if (MediaQuery.accessibleNavigationOf(context)) return;
-    _idleTimer = Timer(_idleLimit, _close);
-  }
-
   void _close() {
     if (_closing) return;
     _closing = true;
-    _idleTimer?.cancel();
     _enter.reverse().then((_) {
       if (mounted) widget.onDismiss();
     }, onError: (_) {});
@@ -241,11 +232,10 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
 
   void _choose(OneViewStrikeKind kind) {
     if (_closing) return;
-    _idleTimer?.cancel();
     setState(() {
       if (_kind != kind) {
         _kind = kind;
-        _hits.clear();
+        if (kind != OneViewStrikeKind.commander) _fromPartner = false;
         _floatIndex = null;
         _floatDelta = null;
       }
@@ -256,7 +246,6 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
   void _hit(int defenderIndex) {
     if (!mounted || _closing) return;
     final kind = _kind;
-    if (kind == null) return;
     final table = ref.read(oneViewProvider);
     if (defenderIndex < 0 ||
         defenderIndex >= table.seats.length ||
@@ -266,23 +255,38 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
       return;
     }
     final before = table.seats[defenderIndex];
-    if (before.isEmpty) {
-      _close();
+    if (before.isEmpty || before.eliminationReason(table.config) != null) {
       return;
     }
     final notifier = ref.read(oneViewProvider.notifier);
+    final attacker = table.seats[widget.attackerIndex];
+    final fromPartner =
+        kind == OneViewStrikeKind.commander &&
+        _fromPartner &&
+        attacker.hasPartner;
     if (kind == OneViewStrikeKind.life) {
-      notifier.adjustLife(defenderIndex, -1);
+      notifier.adjustLife(defenderIndex, -_amount);
     } else {
       notifier.adjustCommanderDamage(
         targetSeatIndex: defenderIndex,
         fromSeatIndex: widget.attackerIndex,
-        delta: 1,
+        delta: _amount,
+        fromPartner: fromPartner,
       );
     }
     final after = ref.read(oneViewProvider).seats[defenderIndex];
-    final fromAttacker = after.commanderDamageFrom[widget.attackerIndex] ?? 0;
-    final hits = (_hits[defenderIndex] ?? 0) + 1;
+    final damageMap =
+        fromPartner ? after.partnerDamageFrom : after.commanderDamageFrom;
+    final beforeMap =
+        fromPartner ? before.partnerDamageFrom : before.commanderDamageFrom;
+    final fromAttacker = damageMap[widget.attackerIndex] ?? 0;
+    final actual =
+        kind == OneViewStrikeKind.life
+            ? before.life - after.life
+            : fromAttacker - (beforeMap[widget.attackerIndex] ?? 0);
+    if (actual == 0) return;
+    _appliedHits.add((defender: defenderIndex, amount: actual));
+    final hits = (_hits[defenderIndex] ?? 0) + actual;
     final heavy =
         after.life <= 10 ||
         (kind == OneViewStrikeKind.commander &&
@@ -295,7 +299,7 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
           _float.isAnimating &&
           _float.value < 0.5;
       _floatIndex = defenderIndex;
-      _floatDelta = coalesce ? _floatDelta! - 1 : -1;
+      _floatDelta = coalesce ? _floatDelta! - actual : -actual;
     });
     _float.forward(from: 0);
     if (!MediaQuery.disableAnimationsOf(context)) {
@@ -309,7 +313,6 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
     } else {
       context.gameHapticLight();
     }
-    _armIdle();
   }
 
   @override
@@ -317,6 +320,10 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final table = ref.watch(oneViewProvider);
+    final attacker =
+        widget.attackerIndex >= 0 && widget.attackerIndex < table.seats.length
+            ? table.seats[widget.attackerIndex]
+            : null;
     final indexes = <int>[];
     for (final index in widget.defenderIndexes) {
       if (index < 0 || index >= table.seats.length) continue;
@@ -351,7 +358,7 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
         fit: StackFit.expand,
         children: [
           GestureDetector(
-            onTap: _close,
+            onTap: () {},
             behavior: HitTestBehavior.opaque,
             child: ColoredBox(
               color: colors.backgroundPrimary.withValues(
@@ -393,6 +400,39 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
                                   style: OneViewChrome.dialogBodyStyle(context),
                                 ),
                               ),
+                              if (_appliedHits.isNotEmpty)
+                                IconButton(
+                                  tooltip: l10n.gameBarUndo,
+                                  onPressed: () {
+                                    if (_closing) return;
+                                    final last = _appliedHits.removeLast();
+                                    ref.read(oneViewProvider.notifier).undo();
+                                    setState(() {
+                                      _hits[last.defender] =
+                                          ((_hits[last.defender] ?? 0) -
+                                                  last.amount)
+                                              .clamp(0, 999);
+                                      _floatIndex = null;
+                                      _floatDelta = null;
+                                    });
+                                  },
+                                  icon: const Icon(Icons.undo_rounded),
+                                ),
+                              DropdownButton<int>(
+                                value: _amount,
+                                items: [
+                                  for (final amount in [1, 5, 10])
+                                    DropdownMenuItem(
+                                      value: amount,
+                                      child: Text('x$amount'),
+                                    ),
+                                ],
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() => _amount = value);
+                                  }
+                                },
+                              ),
                               TextButton(
                                 onPressed: _close,
                                 child: Text(l10n.oneViewDone),
@@ -408,14 +448,48 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
                                 onTap: () => _choose(OneViewStrikeKind.life),
                               ),
                               const SizedBox(width: 8),
-                              _StrikeChoice(
-                                label: l10n.oneViewCommanderDamageLabel,
-                                selected: _kind == OneViewStrikeKind.commander,
-                                onTap:
-                                    () => _choose(OneViewStrikeKind.commander),
-                              ),
+                              if (ref
+                                  .watch(oneViewProvider)
+                                  .commanderDamageEnabled)
+                                _StrikeChoice(
+                                  label: l10n.oneViewCommanderDamageLabel,
+                                  selected:
+                                      _kind == OneViewStrikeKind.commander,
+                                  onTap:
+                                      () =>
+                                          _choose(OneViewStrikeKind.commander),
+                                ),
                             ],
                           ),
+                          if (_kind == OneViewStrikeKind.commander &&
+                              attacker?.hasPartner == true) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                _StrikeChoice(
+                                  label:
+                                      attacker!.commanderName ??
+                                      l10n.oneViewCommanderDamageLabel,
+                                  selected: !_fromPartner,
+                                  onTap: () {
+                                    if (_closing) return;
+                                    setState(() => _fromPartner = false);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _StrikeChoice(
+                                  label:
+                                      attacker.partnerCommanderName ??
+                                      l10n.oneViewAttackPartner,
+                                  selected: _fromPartner,
+                                  onTap: () {
+                                    if (_closing) return;
+                                    setState(() => _fromPartner = true);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: LayoutTokens.gr3),
                           Flexible(
                             child: LayoutBuilder(
@@ -426,7 +500,7 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
                                   indexes: indexes,
                                   seats: table.seats,
                                   teamsEnabled: table.config.teamsEnabled,
-                                  kindSelected: _kind != null,
+                                  kindSelected: true,
                                   floatIndex: _floatIndex,
                                   floatDelta: _floatDelta,
                                   flash: _flashOpacity,

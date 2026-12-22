@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/player_profile.dart';
+import '../one_view/one_view_finalization.dart';
+import '../one_view/one_view_issuer.dart';
 import '../one_view/one_view_xp_claim_repository.dart';
 import '../one_view/one_view_xp_claim_service.dart';
 import 'profile_repository.dart';
@@ -87,11 +89,31 @@ final oneViewXpClaimRepositoryProvider = Provider<OneViewXpClaimRepository>((
   return OneViewXpClaimRepository();
 });
 
+final oneViewPairingStoreProvider = Provider<OneViewPairingStore>((ref) {
+  return OneViewPairingStore();
+});
+
+final oneViewIssuerStoreProvider = Provider<OneViewIssuerStore>((ref) {
+  return OneViewIssuerStore();
+});
+
 final oneViewXpClaimServiceProvider = Provider<OneViewXpClaimService>((ref) {
   return OneViewXpClaimService(
     profileRepo: ref.read(profileRepositoryProvider),
     matchRepo: ref.read(matchRepositoryProvider),
     claimRepo: ref.read(oneViewXpClaimRepositoryProvider),
+    pairingStore: ref.read(oneViewPairingStoreProvider),
+  );
+});
+
+final oneViewFinalizationServiceProvider = Provider<OneViewFinalizationService>((
+  ref,
+) {
+  return OneViewFinalizationService(
+    profileRepo: ref.read(profileRepositoryProvider),
+    matchRepo: ref.read(matchRepositoryProvider),
+    deckRepo: ref.read(deckRepositoryProvider),
+    issuerStore: ref.read(oneViewIssuerStoreProvider),
   );
 });
 

@@ -86,6 +86,31 @@ class DeckRepository {
     return '$base (copy $n)';
   }
 
+  Future<void> applyOneViewReward(String key, String id, bool won) async {
+    final deck = getById(id);
+    if (deck == null || deck.oneViewReceipts.contains(key)) return;
+    final receipts = deck.oneViewReceipts;
+    deck.oneViewReceipts = [...receipts, key];
+    deck.gamesPlayed++;
+    if (won) {
+      deck.wins++;
+    } else {
+      deck.losses++;
+    }
+    try {
+      await save(deck);
+    } catch (_) {
+      deck.oneViewReceipts = receipts;
+      deck.gamesPlayed--;
+      if (won) {
+        deck.wins--;
+      } else {
+        deck.losses--;
+      }
+      rethrow;
+    }
+  }
+
   Future<void> recordMatchResult(String deckId, bool won) async {
     final deck = _box.get(deckId);
     if (deck == null) return;

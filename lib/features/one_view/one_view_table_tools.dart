@@ -111,63 +111,6 @@ Future<void> showOneViewSettingsSheet(
                         ),
                       ),
                 ),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  subtitle:
-                      [
-                            if (config.planechaseEnabled)
-                              l10n.hostTogglePlanechase,
-                            if (config.archenemyEnabled)
-                              l10n.hostToggleArchenemy,
-                            if (config.bountyEnabled) l10n.hostToggleBounty,
-                          ].isEmpty
-                          ? null
-                          : Text(
-                            [
-                              if (config.planechaseEnabled)
-                                l10n.hostTogglePlanechase,
-                              if (config.archenemyEnabled)
-                                l10n.hostToggleArchenemy,
-                              if (config.bountyEnabled) l10n.hostToggleBounty,
-                            ].join(' · '),
-                            style: OneViewChrome.dialogBodyStyle(context),
-                          ),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  title: Text(
-                    l10n.oneViewExtraModes,
-                    style: OneViewChrome.menuLabelStyle(context),
-                  ),
-                  children: [
-                    tile(
-                      title: l10n.hostTogglePlanechase,
-                      subtitle: l10n.hostTogglePlanechaseSubtitle,
-                      value: config.planechaseEnabled,
-                      onChanged:
-                          (v) => notifier.updateConfig(
-                            config.copyWith(planechaseEnabled: v),
-                          ),
-                    ),
-                    tile(
-                      title: l10n.hostToggleArchenemy,
-                      subtitle: l10n.hostToggleArchenemySubtitle,
-                      value: config.archenemyEnabled,
-                      onChanged:
-                          (v) => notifier.updateConfig(
-                            config.copyWith(archenemyEnabled: v),
-                          ),
-                    ),
-                    tile(
-                      title: l10n.hostToggleBounty,
-                      subtitle: l10n.hostToggleBountySubtitle,
-                      value: config.bountyEnabled,
-                      onChanged:
-                          (v) => notifier.updateConfig(
-                            config.copyWith(bountyEnabled: v),
-                          ),
-                    ),
-                  ],
-                ),
               ],
             ),
           );

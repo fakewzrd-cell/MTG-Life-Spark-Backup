@@ -77,6 +77,74 @@ class ProfileRepository {
     await _updateCommanderStats(commanderName, won);
   }
 
+  Future<void> saveCommanderStats(CommanderStats stats) =>
+      _statsBox.put(stats.commanderName, stats);
+
+  // Each receipt shares a Hive value with its mutation. A retry can therefore
+  // finish commander stats even when the profile was already committed.
+  Future<void> applyOneViewReward(
+    String key,
+    String playerId,
+    int xp,
+    String commander,
+    bool? won,
+  ) async {
+    final p = getProfile();
+    if (p == null || p.playerId != playerId) {
+      throw StateError('Profile changed');
+    }
+    if (!p.oneViewReceipts.contains(key)) {
+      final before = (
+        p.xp,
+        p.level,
+        p.tier,
+        p.totalGamesPlayed,
+        p.totalWins,
+        p.totalLosses,
+        p.currentWinStreak,
+        p.oneViewReceipts,
+      );
+      p.oneViewReceipts = [...p.oneViewReceipts, key];
+      p.xp += xp;
+      p.level = _calculateLevel(p.xp);
+      p.tier = tierForLevel(p.level);
+      if (won != null) {
+        p.totalGamesPlayed++;
+        if (won) {
+          p.totalWins++;
+          p.currentWinStreak++;
+        } else {
+          p.totalLosses++;
+          p.currentWinStreak = 0;
+        }
+      }
+      try {
+        await saveProfile(p);
+      } catch (_) {
+        p.xp = before.$1;
+        p.level = before.$2;
+        p.tier = before.$3;
+        p.totalGamesPlayed = before.$4;
+        p.totalWins = before.$5;
+        p.totalLosses = before.$6;
+        p.currentWinStreak = before.$7;
+        p.oneViewReceipts = before.$8;
+        rethrow;
+      }
+    }
+    if (won == null) return;
+    final old = getCommanderStats(commander);
+    if (old?.oneViewReceipts.contains(key) ?? false) return;
+    await saveCommanderStats(
+      CommanderStats(
+        commanderName: commander,
+        gamesPlayed: (old?.gamesPlayed ?? 0) + 1,
+        wins: (old?.wins ?? 0) + (won ? 1 : 0),
+        losses: (old?.losses ?? 0) + (won ? 0 : 1),
+      )..oneViewReceipts = [...?old?.oneViewReceipts, key],
+    );
+  }
+
   Future<void> incrementCommanderKills() async {
     final profile = getProfile();
     if (profile == null) return;

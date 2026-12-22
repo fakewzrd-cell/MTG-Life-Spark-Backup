@@ -1191,6 +1191,264 @@ abstract class AppLocalizations {
   /// **'That QR is not a One View XP claim.'**
   String get oneViewClaimXpInvalid;
 
+  /// No description provided for @oneViewClaimXpLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'This claim is an old unsigned code and cannot be used. Ask the table phone to share a new signed claim.'**
+  String get oneViewClaimXpLegacy;
+
+  /// No description provided for @oneViewClaimXpNeedsPairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair with the table phone before claiming XP. Scan its pairing code first.'**
+  String get oneViewClaimXpNeedsPairing;
+
+  /// No description provided for @oneViewClaimXpTampered.
+  ///
+  /// In en, this message translates to:
+  /// **'This claim could not be verified. It may have been changed after it was made.'**
+  String get oneViewClaimXpTampered;
+
+  /// No description provided for @oneViewPairTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair One View table'**
+  String get oneViewPairTable;
+
+  /// No description provided for @oneViewPairTableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the table phone pairing code before claiming XP'**
+  String get oneViewPairTableSubtitle;
+
+  /// No description provided for @oneViewPairTableScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan pairing code'**
+  String get oneViewPairTableScanTitle;
+
+  /// No description provided for @oneViewPairTableDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is paired with that table.'**
+  String get oneViewPairTableDone;
+
+  /// No description provided for @oneViewPairTableInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR is not a One View pairing code.'**
+  String get oneViewPairTableInvalid;
+
+  /// No description provided for @oneViewShowPairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Show pairing code'**
+  String get oneViewShowPairing;
+
+  /// No description provided for @oneViewShowPairingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends scan this before claiming XP. Pairing lets their phone check that this table made the claim. It does not prove a match was played.'**
+  String get oneViewShowPairingBody;
+
+  /// No description provided for @oneViewXpTrustNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A signed claim shows it came from a paired table phone and was not altered. It cannot prove the match happened, and anyone who can use that table phone can issue claims.'**
+  String get oneViewXpTrustNote;
+
+  /// No description provided for @oneViewIdentityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Commanders'**
+  String get oneViewIdentityTitle;
+
+  /// No description provided for @oneViewIdentityBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the commanders for this seat. Card art stays separate. Local decks stay on this phone’s profile.'**
+  String get oneViewIdentityBody;
+
+  /// No description provided for @oneViewIdentityPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Commander'**
+  String get oneViewIdentityPrimary;
+
+  /// No description provided for @oneViewIdentityPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner commander (optional)'**
+  String get oneViewIdentityPartner;
+
+  /// No description provided for @oneViewIdentitySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save commanders'**
+  String get oneViewIdentitySave;
+
+  /// No description provided for @oneViewIdentityClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear commanders'**
+  String get oneViewIdentityClear;
+
+  /// No description provided for @oneViewIdentityArtPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose seat art'**
+  String get oneViewIdentityArtPrimary;
+
+  /// No description provided for @oneViewIdentityCorrectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct commanders?'**
+  String get oneViewIdentityCorrectTitle;
+
+  /// No description provided for @oneViewIdentityCorrectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Play has started. Changing commanders will not move existing commander damage to a different player.'**
+  String get oneViewIdentityCorrectBody;
+
+  /// No description provided for @oneViewIdentityCorrectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct commanders'**
+  String get oneViewIdentityCorrectConfirm;
+
+  /// No description provided for @oneViewIdentityLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Commanders are locked after play starts unless you confirm a correction.'**
+  String get oneViewIdentityLocked;
+
+  /// No description provided for @oneViewIdentityPartnerLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner damage is already recorded, so the partner commander cannot be cleared.'**
+  String get oneViewIdentityPartnerLocked;
+
+  /// No description provided for @oneViewLeaveSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave match'**
+  String get oneViewLeaveSeat;
+
+  /// No description provided for @oneViewLeaveSeatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will leave. Their commander damage stays, so opponents do not revive.'**
+  String oneViewLeaveSeatBody(String name);
+
+  /// No description provided for @oneViewClearSeatMistakeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this seat only if it was claimed by mistake. Damage from this seat will be removed.'**
+  String get oneViewClearSeatMistakeBody;
+
+  /// No description provided for @oneViewAbandonTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving'**
+  String get oneViewAbandonTable;
+
+  /// No description provided for @oneViewAbandonTableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this table without recording a match or awarding XP.'**
+  String get oneViewAbandonTableBody;
+
+  /// No description provided for @oneViewRematch.
+  ///
+  /// In en, this message translates to:
+  /// **'Rematch'**
+  String get oneViewRematch;
+
+  /// No description provided for @oneViewRematchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep seating and commanders, reset life and counters, and start a new match.'**
+  String get oneViewRematchBody;
+
+  /// No description provided for @oneViewRematchKeepLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep sitting layout'**
+  String get oneViewRematchKeepLayout;
+
+  /// No description provided for @oneViewUndoConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo last change?'**
+  String get oneViewUndoConfirmTitle;
+
+  /// No description provided for @oneViewUndoConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This restores the previous table state.'**
+  String get oneViewUndoConfirmBody;
+
+  /// No description provided for @oneViewSessionCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved One View table could not be read.'**
+  String get oneViewSessionCorrupt;
+
+  /// No description provided for @oneViewSessionSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The table could not be saved. Retry so nothing is lost.'**
+  String get oneViewSessionSaveFailed;
+
+  /// No description provided for @oneViewSessionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get oneViewSessionRetry;
+
+  /// No description provided for @oneViewPickWinnerSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested winner: {name}'**
+  String oneViewPickWinnerSuggested(String name);
+
+  /// No description provided for @oneViewPickWinnerOverrideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different winner?'**
+  String get oneViewPickWinnerOverrideTitle;
+
+  /// No description provided for @oneViewPickWinnerOverrideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One player is still in the game. Confirm if you want to record a different winner.'**
+  String get oneViewPickWinnerOverrideBody;
+
+  /// No description provided for @oneViewPickWinnerUnresolved.
+  ///
+  /// In en, this message translates to:
+  /// **'No single player is left in the game. Pick a winner or record no winner.'**
+  String get oneViewPickWinnerUnresolved;
+
+  /// No description provided for @oneViewPickWinnerManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual winner'**
+  String get oneViewPickWinnerManual;
+
+  /// No description provided for @oneViewDepartedDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (left)'**
+  String oneViewDepartedDamage(String name);
+
+  /// No description provided for @oneViewMatchRecordedNeutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Match saved on this phone with no ranked result.'**
+  String get oneViewMatchRecordedNeutral;
+
   /// No description provided for @hostLobbyTitle.
   ///
   /// In en, this message translates to:
@@ -2343,6 +2601,12 @@ abstract class AppLocalizations {
   /// **'No player details saved for this match.'**
   String get profileNoPlayerDetails;
 
+  /// No description provided for @profileResultWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Win'**
+  String get profileResultWin;
+
   /// No description provided for @profileResultConcede.
   ///
   /// In en, this message translates to:
@@ -2354,6 +2618,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loss'**
   String get profileResultLoss;
+
+  /// No description provided for @profileResultUnresolved.
+  ///
+  /// In en, this message translates to:
+  /// **'No winner'**
+  String get profileResultUnresolved;
+
+  /// No description provided for @profileResultHosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted'**
+  String get profileResultHosted;
 
   /// No description provided for @decksEmptyTitle.
   ///
@@ -6845,7 +7121,7 @@ abstract class AppLocalizations {
   /// No description provided for @oneViewAttackHint.
   ///
   /// In en, this message translates to:
-  /// **'Choose damage type, then tap a player.'**
+  /// **'Tap a player to deal the selected damage.'**
   String get oneViewAttackHint;
 
   /// No description provided for @oneViewDone.
@@ -6901,6 +7177,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a player to that seat before attacking.'**
   String get oneViewAttackNeedsPlayer;
+
+  /// No description provided for @oneViewQuickGuests.
+  ///
+  /// In en, this message translates to:
+  /// **'Seat everyone as guests'**
+  String get oneViewQuickGuests;
+
+  /// No description provided for @oneViewAttackPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner'**
+  String get oneViewAttackPartner;
+
+  /// No description provided for @oneViewPastXpEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved One View XP codes on this phone.'**
+  String get oneViewPastXpEmpty;
 }
 
 class _AppLocalizationsDelegate

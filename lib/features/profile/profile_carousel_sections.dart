@@ -812,13 +812,16 @@ List<MatchRecord> _filterMatchesForRecentGames(
 
 Color _recentMatchResultColor(MatchRecord m, AppColorTokens colors) {
   if (m.result == 'win') return colors.success;
-  if (m.result == 'concede') return colors.warning;
+  if (m.result == 'concede' || m.result == 'unresolved' || m.result == 'hosted')
+    return colors.warning;
   return colors.error;
 }
 
 String _recentMatchResultLabel(MatchRecord m, AppLocalizations l10n) {
-  if (m.result == 'win') return 'Win';
+  if (m.result == 'win') return l10n.profileResultWin;
   if (m.result == 'concede') return l10n.profileResultConcede;
+  if (m.result == 'unresolved') return l10n.profileResultUnresolved;
+  if (m.result == 'hosted') return l10n.profileResultHosted;
   return l10n.profileResultLoss;
 }
 

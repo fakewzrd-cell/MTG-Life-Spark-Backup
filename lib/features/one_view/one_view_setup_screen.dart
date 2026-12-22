@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/game/lobby_state.dart';
+import '../../core/game/game_format.dart';
 import '../../core/one_view/one_view_state.dart';
+import '../../core/one_view/one_view_layout.dart';
+import 'one_view_layout_picker.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/utils/app_router.dart';
 import '../../ui/components/ui_button.dart';
@@ -19,6 +22,7 @@ import '../../ui/tokens/typography_tokens.dart';
 import 'one_view_chrome.dart';
 
 const _presetLives = [20, 25, 30, 40, 60];
+final _quickGuestsProvider = StateProvider.autoDispose<bool>((_) => false);
 
 /// One View rules setup — players, life, gameplay toggles; then Start → table.
 class OneViewSetupScreen extends ConsumerWidget {
@@ -30,6 +34,7 @@ class OneViewSetupScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final config = ref.watch(oneViewProvider.select((s) => s.config));
     final notifier = ref.read(oneViewProvider.notifier);
+    final quickGuests = ref.watch(_quickGuestsProvider);
 
     return Scaffold(
       backgroundColor: colors.backgroundPrimary,
@@ -99,6 +104,82 @@ class OneViewSetupScreen extends ConsumerWidget {
                             ),
                         ],
                       ),
+                      SizedBox(height: LayoutTokens.gr2),
+                      Center(
+                        child: SizedBox(
+                          width: 160,
+                          height: 90,
+                          child: buildOneViewSeatSplit(
+                            split:
+                                OneViewSeatLayout.defaultFor(
+                                  config.maxPlayers,
+                                ).split,
+                            tile:
+                                (_, upsideDown) => Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: RotatedBox(
+                                    quarterTurns: upsideDown ? 2 : 0,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: colors.primaryAccent.withValues(
+                                          alpha: .20,
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.bottomCenter,
+                                        child: Container(
+                                          margin: const EdgeInsets.all(4),
+                                          width: 10,
+                                          height: 2,
+                                          color: colors.primaryAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                          ),
+                        ),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.oneViewQuickGuests),
+                        value: quickGuests,
+                        onChanged:
+                            (value) =>
+                                ref.read(_quickGuestsProvider.notifier).state =
+                                    value,
+                      ),
+                      SizedBox(height: LayoutTokens.gr4),
+                      Text(
+                        l10n.hostFormat,
+                        style: TypographyTokens.sectionTitle(
+                          colors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: LayoutTokens.gr2),
+                      DropdownButtonFormField<GameFormat>(
+                        initialValue: config.format,
+                        isExpanded: true,
+                        items: [
+                          for (final format
+                              in GameFormatDetails.lobbyPickerOrder)
+                            DropdownMenuItem(
+                              value: format,
+                              child: Text(format.displayName),
+                            ),
+                        ],
+                        onChanged: (format) {
+                          if (format != null) {
+                            notifier.updateConfig(
+                              config.copyWith(
+                                format: format,
+                                startingLife: format.defaultStartingLife,
+                              ),
+                            );
+                          }
+                        },
+                      ),
                       SizedBox(height: LayoutTokens.gr4),
                       Text(
                         l10n.hostStartingLife,
@@ -152,9 +233,12 @@ class OneViewSetupScreen extends ConsumerWidget {
                     right: 0,
                     bottom: LayoutTokens.shellDockInset(context),
                     child: _OneViewStartBar(
-                      label: l10n.hostStartGame,
+                      label: l10n.oneViewStartTable,
                       onPressed: () {
-                        notifier.startTable();
+                        notifier.startTable(
+                          fillGuests: quickGuests,
+                          guestLabel: l10n.oneViewSitAsGuest,
+                        );
                         context.push(AppRoutes.oneViewTable);
                       },
                     ),
@@ -412,65 +496,6 @@ class _GameplayToggles extends StatelessWidget {
                         v ? config.turnTimeLimitSeconds : null,
                   ),
                 ),
-          ),
-          ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            title: Text(
-              l10n.oneViewExtraModes,
-              style: OneViewChrome.menuLabelStyle(context),
-            ),
-            subtitle:
-                [
-                      if (config.planechaseEnabled) l10n.hostTogglePlanechase,
-                      if (config.archenemyEnabled) l10n.hostToggleArchenemy,
-                      if (config.bountyEnabled) l10n.hostToggleBounty,
-                    ].isEmpty
-                    ? null
-                    : Text(
-                      [
-                        if (config.planechaseEnabled) l10n.hostTogglePlanechase,
-                        if (config.archenemyEnabled) l10n.hostToggleArchenemy,
-                        if (config.bountyEnabled) l10n.hostToggleBounty,
-                      ].join(' · '),
-                      style: OneViewChrome.dialogBodyStyle(context),
-                    ),
-            shape: const Border(),
-            collapsedShape: const Border(),
-            children: [
-              _tile(
-                context,
-                title: l10n.hostTogglePlanechase,
-                subtitle: l10n.hostTogglePlanechaseSubtitle,
-                value: config.planechaseEnabled,
-                onChanged:
-                    (v) => notifier.updateConfig(
-                      config.copyWith(planechaseEnabled: v),
-                    ),
-              ),
-              _tile(
-                context,
-                title: l10n.hostToggleArchenemy,
-                subtitle: l10n.hostToggleArchenemySubtitle,
-                value: config.archenemyEnabled,
-                onChanged:
-                    (v) => notifier.updateConfig(
-                      config.copyWith(archenemyEnabled: v),
-                    ),
-              ),
-              _tile(
-                context,
-                title: l10n.hostToggleBounty,
-                subtitle: l10n.hostToggleBountySubtitle,
-                value: config.bountyEnabled,
-                onChanged:
-                    (v) => notifier.updateConfig(
-                      config.copyWith(bountyEnabled: v),
-                    ),
-              ),
-            ],
           ),
         ],
       ),

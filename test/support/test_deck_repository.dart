@@ -31,6 +31,18 @@ class TestDeckRepository extends DeckRepository {
   }
 
   @override
+  Future<void> recordMatchResult(String deckId, bool won) async {
+    final deck = getById(deckId);
+    if (deck == null) return;
+    deck.gamesPlayed += 1;
+    if (won) {
+      deck.wins += 1;
+    } else {
+      deck.losses += 1;
+    }
+  }
+
+  @override
   Future<void> markUpdated(String id) async {
     final deck = getById(id);
     if (deck == null) return;

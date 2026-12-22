@@ -12,11 +12,13 @@ enum ProfileSheetAction {
   editProfile,
   showSitCode,
   claimOneViewXp,
+  pairOneViewTable,
+  shareOneViewXp,
   backupProfile,
   restoreProfile,
 }
 
-/// Quiet listing: Edit, Back up, and Load backup.
+/// Quiet listing: Edit, One View sit/XP actions, Back up, and Load backup.
 Future<ProfileSheetAction?> showProfileOptionsSheet(BuildContext context) {
   return showGameBottomSheet<ProfileSheetAction>(
     context: context,
@@ -38,48 +40,64 @@ class _ProfileOptionsSheet extends StatelessWidget {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
     return GameSheetBody(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GameSheetHeader(title: l10n.profileOptionsTitle, showHandle: false),
-          SizedBox(height: LayoutTokens.gr2),
-          _ProfileOptionTile(
-            colors: colors,
-            icon: Icons.edit_rounded,
-            title: l10n.profileOptionsEdit,
-            subtitle: l10n.profileOptionsEditSubtitle,
-            onTap: () => _pick(context, ProfileSheetAction.editProfile),
-          ),
-          _ProfileOptionTile(
-            colors: colors,
-            icon: Icons.qr_code_2_rounded,
-            title: l10n.oneViewShowSitCode,
-            subtitle: l10n.oneViewShowSitCodeSubtitle,
-            onTap: () => _pick(context, ProfileSheetAction.showSitCode),
-          ),
-          _ProfileOptionTile(
-            colors: colors,
-            icon: Icons.qr_code_scanner_rounded,
-            title: l10n.oneViewClaimXp,
-            subtitle: l10n.oneViewClaimXpSubtitle,
-            onTap: () => _pick(context, ProfileSheetAction.claimOneViewXp),
-          ),
-          _ProfileOptionTile(
-            colors: colors,
-            icon: Icons.ios_share_rounded,
-            title: l10n.profileOptionsBackup,
-            subtitle: l10n.profileOptionsBackupSubtitle,
-            onTap: () => _pick(context, ProfileSheetAction.backupProfile),
-          ),
-          _ProfileOptionTile(
-            colors: colors,
-            icon: Icons.settings_backup_restore_rounded,
-            title: l10n.profileOptionsRestore,
-            subtitle: l10n.profileOptionsRestoreSubtitle,
-            onTap: () => _pick(context, ProfileSheetAction.restoreProfile),
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GameSheetHeader(title: l10n.profileOptionsTitle, showHandle: false),
+            SizedBox(height: LayoutTokens.gr2),
+            _ProfileOptionTile(
+              colors: colors,
+              icon: Icons.edit_rounded,
+              title: l10n.profileOptionsEdit,
+              subtitle: l10n.profileOptionsEditSubtitle,
+              onTap: () => _pick(context, ProfileSheetAction.editProfile),
+            ),
+            _ProfileOptionTile(
+              colors: colors,
+              icon: Icons.qr_code_2_rounded,
+              title: l10n.oneViewShowSitCode,
+              subtitle: l10n.oneViewShowSitCodeSubtitle,
+              onTap: () => _pick(context, ProfileSheetAction.showSitCode),
+            ),
+            _ProfileOptionTile(
+              colors: colors,
+              icon: Icons.qr_code_scanner_rounded,
+              title: l10n.oneViewClaimXp,
+              subtitle: l10n.oneViewClaimXpSubtitle,
+              onTap: () => _pick(context, ProfileSheetAction.claimOneViewXp),
+            ),
+            _ProfileOptionTile(
+              colors: colors,
+              icon: Icons.link_rounded,
+              title: l10n.oneViewPairTable,
+              subtitle: l10n.oneViewPairTableSubtitle,
+              onTap: () => _pick(context, ProfileSheetAction.pairOneViewTable),
+            ),
+            _ProfileOptionTile(
+              colors: colors,
+              icon: Icons.qr_code_rounded,
+              title: l10n.oneViewXpClaimTitle,
+              subtitle: l10n.oneViewXpClaimBody,
+              onTap: () => _pick(context, ProfileSheetAction.shareOneViewXp),
+            ),
+            _ProfileOptionTile(
+              colors: colors,
+              icon: Icons.ios_share_rounded,
+              title: l10n.profileOptionsBackup,
+              subtitle: l10n.profileOptionsBackupSubtitle,
+              onTap: () => _pick(context, ProfileSheetAction.backupProfile),
+            ),
+            _ProfileOptionTile(
+              colors: colors,
+              icon: Icons.settings_backup_restore_rounded,
+              title: l10n.profileOptionsRestore,
+              subtitle: l10n.profileOptionsRestoreSubtitle,
+              onTap: () => _pick(context, ProfileSheetAction.restoreProfile),
+            ),
+          ],
+        ),
       ),
     );
   }

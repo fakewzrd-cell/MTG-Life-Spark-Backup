@@ -51,9 +51,46 @@ class GameLobbyScreen extends ConsumerWidget {
                         subtitle: l10n.oneViewSubtitle,
                         icon: Icons.table_restaurant_rounded,
                         filled: true,
-                        onTap: () {
-                          ref.read(oneViewProvider.notifier).prepareSetup();
-                          context.push(AppRoutes.oneViewSetup);
+                        onTap: () async {
+                          final notifier = ref.read(oneViewProvider.notifier);
+                          final resumed = await notifier.resumeOrPrepare();
+                          if (!context.mounted) return;
+                          final status = notifier.lastResume;
+                          if (status.kind == OneViewResumeKind.corrupt ||
+                              status.kind == OneViewResumeKind.unavailable) {
+                            final retry = await showDialog<bool>(
+                              context: context,
+                              builder:
+                                  (ctx) => AlertDialog(
+                                    title: Text(l10n.oneViewSessionCorrupt),
+                                    content: Text(
+                                      status.message ??
+                                          l10n.oneViewSessionSaveFailed,
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed:
+                                            () => Navigator.pop(ctx, false),
+                                        child: Text(l10n.commonCancel),
+                                      ),
+                                      FilledButton(
+                                        onPressed:
+                                            () => Navigator.pop(ctx, true),
+                                        child: Text(l10n.oneViewSessionRetry),
+                                      ),
+                                    ],
+                                  ),
+                            );
+                            if (retry == true && context.mounted) {
+                              await notifier.retryResume();
+                            }
+                            return;
+                          }
+                          context.push(
+                            resumed
+                                ? AppRoutes.oneViewTable
+                                : AppRoutes.oneViewSetup,
+                          );
                         },
                       ),
                     ),

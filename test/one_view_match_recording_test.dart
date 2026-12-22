@@ -123,11 +123,42 @@ void main() {
         ),
       ],
     );
-    final seats = oneViewXpClaimSeats(
+    final seats = oneViewXpClaimSeats(oneView: state, localPlayerId: 'local-1');
+    expect(seats, hasLength(1));
+    expect(seats.single.playerId, 'friend-1');
+  });
+
+  test('partner commanders and partner damage survive recording snapshots', () {
+    final state = OneViewState(
+      started: true,
+      seats: [
+        const OneViewSeat(
+          index: 0,
+          playerId: 'local-1',
+          username: 'Host',
+          life: 40,
+          seatColor: Colors.red,
+          commanderName: 'Thrasios',
+          partnerCommanderName: 'Tymna',
+        ),
+        const OneViewSeat(
+          index: 1,
+          playerId: 'friend-1',
+          username: 'Alex',
+          life: 19,
+          seatColor: Colors.blue,
+          commanderDamageFrom: {0: 4},
+          partnerDamageFrom: {0: 21},
+        ),
+      ],
+    );
+    final snap = oneViewRecordingSnapshots(
       oneView: state,
       localPlayerId: 'local-1',
     );
-    expect(seats, hasLength(1));
-    expect(seats.single.playerId, 'friend-1');
+    expect(snap!.lobby.players.first.hasPartner, isTrue);
+    expect(snap.lobby.players.first.partnerCommanderName, 'Tymna');
+    expect(snap.game.players.last.commanderDamage['local-1'], [4, 21]);
+    expect(snap.game.players.last.eliminationReason, 'commanderDamage');
   });
 }

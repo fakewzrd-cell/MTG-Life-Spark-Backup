@@ -4,6 +4,10 @@ part 'commander_stats.g.dart';
 
 @HiveType(typeId: 2)
 class CommanderStats extends HiveObject {
+  @HiveField(4, defaultValue: <String>[])
+  List<String> oneViewReceipts = const [];
+
+
   @HiveField(0)
   String commanderName;
 

@@ -21,13 +21,13 @@ class CommanderStatsAdapter extends TypeAdapter<CommanderStats> {
       wins: fields[1] as int,
       losses: fields[2] as int,
       gamesPlayed: fields[3] as int,
-    );
+    )..oneViewReceipts = (fields[4] as List?)?.cast<String>() ?? [];
   }
 
   @override
   void write(BinaryWriter writer, CommanderStats obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.commanderName)
       ..writeByte(1)
@@ -35,7 +35,9 @@ class CommanderStatsAdapter extends TypeAdapter<CommanderStats> {
       ..writeByte(2)
       ..write(obj.losses)
       ..writeByte(3)
-      ..write(obj.gamesPlayed);
+      ..write(obj.gamesPlayed)
+      ..writeByte(4)
+      ..write(obj.oneViewReceipts);
   }
 
   @override

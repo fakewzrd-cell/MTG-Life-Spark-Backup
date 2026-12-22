@@ -22,6 +22,7 @@ import 'core/persistence/deck_repository.dart';
 import 'core/persistence/feedback_repository.dart';
 import 'core/persistence/match_repository.dart';
 import 'core/persistence/profile_repository.dart';
+import 'core/one_view/one_view_issuer.dart';
 import 'core/persistence/providers.dart';
 import 'core/debug/web_logo_splash.dart';
 import 'core/network/session_connection_guard.dart';
@@ -205,6 +206,7 @@ class _ErrorApp extends StatelessWidget {
 
 Future<void> _initHive() async {
   await _withStartupTimeout('Opening local storage', Hive.initFlutter());
+  OneViewLocalStorage.hiveReady = true;
 
   // Register all adapters
   Hive.registerAdapter(PlayerProfileAdapter());
@@ -258,7 +260,6 @@ Future<void> _openHiveBoxes() async {
     Hive.openBox<OwnedAlbum>(CollectionRepository.albumBoxName),
     Hive.openBox<String>(EdhrecClient.boxName),
     Hive.openBox<String>(ScryfallCardCache.boxName),
-    Hive.openBox<String>('oneViewXpClaims'),
   ];
   if (kIsWeb) {
     for (final open in opens) {
@@ -267,6 +268,12 @@ Future<void> _openHiveBoxes() async {
   } else {
     await Future.wait(opens);
   }
+  // Optional storage must not consume the core startup timeout.
+  unawaited(OneViewLocalStorage.openOptionalBoxes().then((failed){
+    if (failed.isNotEmpty) {
+      debugPrint('One View storage unavailable: $failed');
+    }
+  }));
 }
 
 Future<T> _withStartupTimeout<T>(String label, Future<T> future) {

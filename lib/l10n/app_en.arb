@@ -307,6 +307,64 @@
   "oneViewClaimXpWrongProfile": "This claim is for a different Life Spark profile.",
   "oneViewClaimXpFailed": "Could not claim XP. Try again.",
   "oneViewClaimXpInvalid": "That QR is not a One View XP claim.",
+  "oneViewClaimXpLegacy": "This claim is an old unsigned code and cannot be used. Ask the table phone to share a new signed claim.",
+  "oneViewClaimXpNeedsPairing": "Pair with the table phone before claiming XP. Scan its pairing code first.",
+  "oneViewClaimXpTampered": "This claim could not be verified. It may have been changed after it was made.",
+  "oneViewPairTable": "Pair One View table",
+  "oneViewPairTableSubtitle": "Scan the table phone pairing code before claiming XP",
+  "oneViewPairTableScanTitle": "Scan pairing code",
+  "oneViewPairTableDone": "This phone is paired with that table.",
+  "oneViewPairTableInvalid": "That QR is not a One View pairing code.",
+  "oneViewShowPairing": "Show pairing code",
+  "oneViewShowPairingBody": "Friends scan this before claiming XP. Pairing lets their phone check that this table made the claim. It does not prove a match was played.",
+  "oneViewXpTrustNote": "A signed claim shows it came from a paired table phone and was not altered. It cannot prove the match happened, and anyone who can use that table phone can issue claims.",
+  "oneViewIdentityTitle": "Commanders",
+  "oneViewIdentityBody": "Name the commanders for this seat. Card art stays separate. Local decks stay on this phone’s profile.",
+  "oneViewIdentityPrimary": "Commander",
+  "oneViewIdentityPartner": "Partner commander (optional)",
+  "oneViewIdentitySave": "Save commanders",
+  "oneViewIdentityClear": "Clear commanders",
+  "oneViewIdentityArtPrimary": "Choose seat art",
+  "oneViewIdentityCorrectTitle": "Correct commanders?",
+  "oneViewIdentityCorrectBody": "Play has started. Changing commanders will not move existing commander damage to a different player.",
+  "oneViewIdentityCorrectConfirm": "Correct commanders",
+  "oneViewIdentityLocked": "Commanders are locked after play starts unless you confirm a correction.",
+  "oneViewIdentityPartnerLocked": "Partner damage is already recorded, so the partner commander cannot be cleared.",
+  "oneViewLeaveSeat": "Leave match",
+  "oneViewLeaveSeatBody": "{name} will leave. Their commander damage stays, so opponents do not revive.",
+  "@oneViewLeaveSeatBody": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "oneViewClearSeatMistakeBody": "Clear this seat only if it was claimed by mistake. Damage from this seat will be removed.",
+  "oneViewAbandonTable": "Leave without saving",
+  "oneViewAbandonTableBody": "Leave this table without recording a match or awarding XP.",
+  "oneViewRematch": "Rematch",
+  "oneViewRematchBody": "Keep seating and commanders, reset life and counters, and start a new match.",
+  "oneViewRematchKeepLayout": "Keep sitting layout",
+  "oneViewUndoConfirmTitle": "Undo last change?",
+  "oneViewUndoConfirmBody": "This restores the previous table state.",
+  "oneViewSessionCorrupt": "The saved One View table could not be read.",
+  "oneViewSessionSaveFailed": "The table could not be saved. Retry so nothing is lost.",
+  "oneViewSessionRetry": "Retry",
+  "oneViewPickWinnerSuggested": "Suggested winner: {name}",
+  "@oneViewPickWinnerSuggested": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "oneViewPickWinnerOverrideTitle": "Choose a different winner?",
+  "oneViewPickWinnerOverrideBody": "One player is still in the game. Confirm if you want to record a different winner.",
+  "oneViewPickWinnerUnresolved": "No single player is left in the game. Pick a winner or record no winner.",
+  "oneViewPickWinnerManual": "Manual winner",
+  "oneViewDepartedDamage": "{name} (left)",
+  "@oneViewDepartedDamage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "oneViewMatchRecordedNeutral": "Match saved on this phone with no ranked result.",
   "hostLobbyTitle": "Host Lobby",
   "hostLeaveLobbyTooltip": "Leave lobby",
   "hostPlayersScanQr": "Players: {count} / {max}  •  Scan QR to join",
@@ -600,8 +658,11 @@
   "profileShowMore": "Show more",
   "profileStandings": "Standings",
   "profileNoPlayerDetails": "No player details saved for this match.",
+  "profileResultWin": "Win",
   "profileResultConcede": "Concede",
   "profileResultLoss": "Loss",
+  "profileResultUnresolved": "No winner",
+  "profileResultHosted": "Hosted",
   "decksEmptyTitle": "Build your deck library",
   "decksEmptyBody": "Save a deck with a name, format, and cover card. When you host or join a game, pick the right list in the lobby.",
   "decksSearchHint": "Search decks…",
@@ -2301,7 +2362,7 @@
       }
     }
   },
-  "oneViewAttackHint": "Choose damage type, then tap a player.",
+  "oneViewAttackHint": "Tap a player to deal the selected damage.",
   "oneViewDone": "Done",
   "oneViewRollAgain": "Roll again",
   "oneViewScanProfileHint": "Place your friend’s profile QR inside the frame.",
@@ -2317,5 +2378,8 @@
       }
     }
   },
-  "oneViewAttackNeedsPlayer": "Add a player to that seat before attacking."
+  "oneViewAttackNeedsPlayer": "Add a player to that seat before attacking.",
+  "oneViewQuickGuests": "Seat everyone as guests",
+  "oneViewAttackPartner": "Partner",
+  "oneViewPastXpEmpty": "No saved One View XP codes on this phone."
 }

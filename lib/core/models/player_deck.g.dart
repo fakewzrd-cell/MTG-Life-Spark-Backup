@@ -35,13 +35,13 @@ class PlayerDeckAdapter extends TypeAdapter<PlayerDeck> {
       chosenBracket: fields[15] is int ? fields[15] as int : null,
       // Field 16 was briefly a bool (legacy bracketRaised). Treat that as 0.
       updatedAtMillis: fields[16] is int ? fields[16] as int : 0,
-    );
+    )..oneViewReceipts = (fields[17] as List?)?.cast<String>() ?? [];
   }
 
   @override
   void write(BinaryWriter writer, PlayerDeck obj) {
     writer
-      ..writeByte(17)
+      ..writeByte(18)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -75,7 +75,9 @@ class PlayerDeckAdapter extends TypeAdapter<PlayerDeck> {
       ..writeByte(15)
       ..write(obj.chosenBracket)
       ..writeByte(16)
-      ..write(obj.updatedAtMillis);
+      ..write(obj.updatedAtMillis)
+      ..writeByte(17)
+      ..write(obj.oneViewReceipts);
   }
 
   @override

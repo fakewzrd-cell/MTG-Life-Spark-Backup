@@ -67,11 +67,11 @@ void main() {
     await tester.pump();
     final timer = tester.getRect(
       find.ancestor(
-        of: find.text('Extra modes'),
-        matching: find.byType(ExpansionTile),
+        of: find.text('Turn timer'),
+        matching: find.byType(SwitchListTile),
       ),
     );
-    final start = tester.getRect(find.text('Start Game'));
+    final start = tester.getRect(find.text('Start table'));
     // The final collapsed group scrolls clear of the start bar.
     expect(timer.bottom, lessThanOrEqualTo(start.top + 1));
     expect(start.top - timer.bottom, lessThan(40));
