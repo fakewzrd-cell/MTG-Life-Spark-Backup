@@ -275,6 +275,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lobbyTitle => 'Lobby';
 
   @override
+  String get lobbyBadgeOffline => 'Offline';
+
+  @override
+  String get lobbyBadgeWatch => 'Mit Smartwatch';
+
+  @override
+  String get lobbyBadgeHost => 'Erstellen';
+
+  @override
+  String get lobbyBadgeJoin => 'Beitreten';
+
+  @override
   String get oneViewTitle => 'One View';
 
   @override

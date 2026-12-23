@@ -273,6 +273,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get lobbyTitle => 'Lobby';
 
   @override
+  String get lobbyBadgeOffline => 'Offline';
+
+  @override
+  String get lobbyBadgeWatch => 'Relógio compatível';
+
+  @override
+  String get lobbyBadgeHost => 'Criar';
+
+  @override
+  String get lobbyBadgeJoin => 'Entrar';
+
+  @override
   String get oneViewTitle => 'One View';
 
   @override
@@ -4365,6 +4377,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get lobbyTitle => 'Lobby';
+
+  @override
+  String get lobbyBadgeOffline => 'Offline';
+
+  @override
+  String get lobbyBadgeWatch => 'Relógio compatível';
+
+  @override
+  String get lobbyBadgeHost => 'Criar';
+
+  @override
+  String get lobbyBadgeJoin => 'Entrar';
 
   @override
   String get oneViewTitle => 'One View';

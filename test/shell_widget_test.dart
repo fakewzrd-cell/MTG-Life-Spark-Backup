@@ -5,13 +5,16 @@ import 'package:mgt_life_spark/core/game/game_format.dart';
 import 'package:mgt_life_spark/core/models/deck_style.dart';
 import 'package:mgt_life_spark/core/models/player_deck.dart';
 import 'package:mgt_life_spark/core/persistence/providers.dart';
+import 'package:mgt_life_spark/features/profile/album_listing.dart';
 import 'package:mgt_life_spark/features/profile/deck_options_sheet.dart';
+import 'package:mgt_life_spark/features/profile/library_destination_switch.dart';
 import 'package:mgt_life_spark/features/profile/decks_manage_screen.dart';
 import 'package:mgt_life_spark/features/settings/settings_screen.dart';
 import 'package:mgt_life_spark/shared/theme/app_theme.dart';
 import 'package:mgt_life_spark/ui/theme/app_color_tokens.dart';
 import 'package:mgt_life_spark/ui/tokens/layout_tokens.dart';
 
+import 'support/test_collection_repository.dart';
 import 'support/test_deck_repository.dart';
 import 'support/test_l10n.dart';
 import 'support/test_settings_repository.dart';
@@ -54,6 +57,86 @@ void main() {
     expect(find.text('Build your deck library'), findsOneWidget);
     expect(find.text('Add deck'), findsOneWidget);
   });
+
+  testWidgets('empty decks and collection center above the action bar', (
+    tester,
+  ) async {
+    _phoneSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          deckRepositoryProvider.overrideWithValue(TestDeckRepository()),
+          collectionRepositoryProvider.overrideWithValue(
+            TestCollectionRepository(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: testLocalizationDelegates,
+          supportedLocales: testSupportedLocales,
+          home: const DecksManageScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    void checkPosition(Finder first, Finder last) {
+      final top =
+          tester.getBottomLeft(find.byType(LibraryDestinationSwitch)).dy;
+      final bottom = tester.getTopLeft(find.byType(BlurredBottomAction)).dy;
+      final block = tester.getRect(first).expandToInclude(tester.getRect(last));
+      expect(block.center.dy, closeTo((top + bottom) / 2, 1));
+      expect(block.bottom, lessThan(bottom));
+    }
+
+    checkPosition(
+      find.byIcon(Icons.style_outlined),
+      find.textContaining('Save a deck with'),
+    );
+    await tester.tap(find.text('Collection'));
+    await tester.pumpAndSettle();
+    final message = find.text('Create an album, then add the cards you own.');
+    checkPosition(message, message);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'short library scrolls the empty message above the fixed button',
+    (tester) async {
+      _phoneSurface(tester);
+      tester.view.physicalSize = const Size(720, 400);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            deckRepositoryProvider.overrideWithValue(TestDeckRepository()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.dark(),
+            localizationsDelegates: testLocalizationDelegates,
+            supportedLocales: testSupportedLocales,
+            home: const DecksManageScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final action = find.byType(BlurredBottomAction);
+      final before = tester.getRect(action);
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(LibraryEmptyState),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      scroll.position.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(find.textContaining('Save a deck with')).dy,
+        lessThan(before.top),
+      );
+      expect(tester.getRect(action), before);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('add deck button stays down when the keyboard opens', (
     tester,

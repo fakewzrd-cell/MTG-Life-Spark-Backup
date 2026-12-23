@@ -389,61 +389,96 @@ class _QrScanView extends StatelessWidget {
 
   const _QrScanView({required this.controller, required this.onDetect});
 
-  static const double _cutoutSize = 240;
+  @override
+  Widget build(BuildContext context) => JoinScanViewport(
+    preview: MobileScanner(controller: controller, onDetect: onDetect),
+  );
+}
+
+/// The shell extends its body behind the dock. Give the camera and its guide
+/// the same unobscured bounds while leaving full-frame detection enabled.
+class JoinScanViewport extends StatelessWidget {
+  const JoinScanViewport({super.key, required this.preview});
+  final Widget preview;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
-    final l10n = AppLocalizations.of(context);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        MobileScanner(controller: controller, onDetect: onDetect),
-        CustomPaint(
-          painter: _QrScanOverlayPainter(
-            cutoutSize: _cutoutSize,
-            accent: colors.primaryAccent,
-            dimColor: Colors.black.withValues(alpha: 0.58),
-          ),
-        ),
-        Positioned(
-          bottom: 48,
-          left: LayoutTokens.gr4,
-          right: LayoutTokens.gr4,
-          child: Text(
-            l10n.joinPointCamera,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: colors.textPrimary,
-              fontSize: FontTokens.body,
-              fontWeight: FontWeight.w600,
-              shadows: const [Shadow(blurRadius: 6, color: Colors.black)],
-            ),
-          ),
-        ),
-      ],
+    final hint = AppLocalizations.of(context).joinPointCamera;
+    final bottom =
+        ShellDockScope.isPresent(context)
+            ? LayoutTokens.shellDockInset(context)
+            : MediaQuery.paddingOf(context).bottom;
+    return SafeArea(
+      top: false,
+      minimum: EdgeInsets.only(bottom: bottom),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final size = bounds.biggest;
+          final side =
+              (size.width * 0.68)
+                  .clamp(0.0, 240.0)
+                  .clamp(0.0, size.height * 0.56)
+                  .floorToDouble();
+          final guide = Rect.fromCenter(
+            center: size.center(Offset.zero),
+            width: side,
+            height: side,
+          );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              preview,
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: _QrScanOverlayPainter(
+                    cutoutRect: guide,
+                    accent: colors.primaryAccent,
+                    dimColor: Colors.black.withValues(alpha: 0.58),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: guide.bottom + 4,
+                bottom: 0,
+                left: LayoutTokens.gr4,
+                right: LayoutTokens.gr4,
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: FontTokens.body,
+                        fontWeight: FontWeight.w600,
+                        shadows: [Shadow(blurRadius: 6, color: Colors.black)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
 class _QrScanOverlayPainter extends CustomPainter {
   const _QrScanOverlayPainter({
-    required this.cutoutSize,
+    required this.cutoutRect,
     required this.accent,
     required this.dimColor,
   });
 
-  final double cutoutSize;
+  final Rect cutoutRect;
   final Color accent;
   final Color dimColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cutoutRect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height / 2),
-      width: cutoutSize,
-      height: cutoutSize,
-    );
     final cutout = RRect.fromRectAndRadius(
       cutoutRect,
       const Radius.circular(RadiusTokens.xl),
@@ -456,7 +491,7 @@ class _QrScanOverlayPainter extends CustomPainter {
           ..fillType = PathFillType.evenOdd;
     canvas.drawPath(overlay, Paint()..color = dimColor);
 
-    const arm = 28.0;
+    final arm = (cutoutRect.width / 5).clamp(0.0, 28.0);
     const stroke = 4.0;
     final paint =
         Paint()
@@ -478,7 +513,7 @@ class _QrScanOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _QrScanOverlayPainter oldDelegate) =>
-      oldDelegate.cutoutSize != cutoutSize ||
+      oldDelegate.cutoutRect != cutoutRect ||
       oldDelegate.accent != accent ||
       oldDelegate.dimColor != dimColor;
 }

@@ -657,10 +657,7 @@ class GameMenuDialog extends StatelessWidget {
                   ? Expanded(child: Padding(padding: bodyPad, child: child))
                   : Flexible(
                     fit: FlexFit.loose,
-                    child: _MenuScrollBody(
-                      padding: bodyPad,
-                      child: child,
-                    ),
+                    child: GameMenuScrollBody(padding: bodyPad, child: child),
                   );
           return SizedBox(
             width: width,
@@ -697,17 +694,21 @@ class GameMenuDialog extends StatelessWidget {
 
 /// Keep overflow discoverable even before the first swipe. This lives inside
 /// the seat rotation so the hint always points down for the seated player.
-class _MenuScrollBody extends StatefulWidget {
-  const _MenuScrollBody({required this.padding, required this.child});
+class GameMenuScrollBody extends StatefulWidget {
+  const GameMenuScrollBody({
+    super.key,
+    required this.padding,
+    required this.child,
+  });
 
   final EdgeInsets padding;
   final Widget child;
 
   @override
-  State<_MenuScrollBody> createState() => _MenuScrollBodyState();
+  State<GameMenuScrollBody> createState() => _MenuScrollBodyState();
 }
 
-class _MenuScrollBodyState extends State<_MenuScrollBody> {
+class _MenuScrollBodyState extends State<GameMenuScrollBody> {
   final _controller = ScrollController();
   bool _more = false;
 
@@ -768,7 +769,8 @@ class _MenuScrollBodyState extends State<_MenuScrollBody> {
                   ),
                   child: Center(
                     child: IconButton(
-                      tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
+                      tooltip:
+                          MaterialLocalizations.of(context).moreButtonTooltip,
                       icon: const Icon(Icons.keyboard_arrow_down_rounded),
                       color: colors.primaryAccent,
                       onPressed: () {

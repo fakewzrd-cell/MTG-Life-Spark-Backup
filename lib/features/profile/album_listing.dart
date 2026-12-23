@@ -1431,3 +1431,24 @@ class BlurredBottomAction extends StatelessWidget {
     );
   }
 }
+
+/// Center the message in the visible library area above the action and dock.
+class LibraryEmptyState extends StatelessWidget {
+  const LibraryEmptyState({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: BlurredBottomAction.height(context, aboveShellDock: true),
+      ),
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(LayoutTokens.shellPageInset),
+          child: child,
+        ),
+      ),
+    );
+  }
+}

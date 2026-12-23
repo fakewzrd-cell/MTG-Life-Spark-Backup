@@ -579,6 +579,30 @@ abstract class AppLocalizations {
   /// **'Lobby'**
   String get lobbyTitle;
 
+  /// No description provided for @lobbyBadgeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get lobbyBadgeOffline;
+
+  /// No description provided for @lobbyBadgeWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch compatible'**
+  String get lobbyBadgeWatch;
+
+  /// No description provided for @lobbyBadgeHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get lobbyBadgeHost;
+
+  /// No description provided for @lobbyBadgeJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get lobbyBadgeJoin;
+
   /// No description provided for @oneViewTitle.
   ///
   /// In en, this message translates to:

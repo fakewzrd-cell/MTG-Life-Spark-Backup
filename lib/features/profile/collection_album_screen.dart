@@ -254,21 +254,18 @@ class _CollectionAlbumViewState extends ConsumerState<CollectionAlbumView> {
                   _loading
                       ? const Center(child: CircularProgressIndicator())
                       : _albums.isEmpty
-                      ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(LayoutTokens.gr4),
-                          child: Text(
-                            l10n.collectionAlbumsEmpty,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: FontTokens.body,
-                            ),
+                      ? LibraryEmptyState(
+                        child: Text(
+                          l10n.collectionAlbumsEmpty,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: FontTokens.body,
                           ),
                         ),
                       )
                       : noMatches
-                      ? Center(
+                      ? LibraryEmptyState(
                         child: Text(
                           l10n.collectionAlbumNoMatches,
                           textAlign: TextAlign.center,

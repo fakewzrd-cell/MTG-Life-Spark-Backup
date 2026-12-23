@@ -259,37 +259,34 @@ class _DecksManageScreenState extends ConsumerState<DecksManageScreen> {
 
     Widget scrollBody;
     if (isEmpty) {
-      scrollBody = Center(
-        child: Padding(
-          padding: const EdgeInsets.all(LayoutTokens.shellPageInset),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.style_outlined,
-                size: 56,
-                color: colors.primaryAccent.withValues(alpha: 0.85),
+      scrollBody = LibraryEmptyState(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.style_outlined,
+              size: 56,
+              color: colors.primaryAccent.withValues(alpha: 0.85),
+            ),
+            SizedBox(height: LayoutTokens.gr4),
+            Text(
+              l10n.decksEmptyTitle,
+              textAlign: TextAlign.center,
+              style: TypographyTokens.sectionTitle(colors.textPrimary),
+            ),
+            SizedBox(height: LayoutTokens.gr2),
+            Text(
+              l10n.decksEmptyBody,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colors.textSecondary,
+                fontSize: FontTokens.body,
+                fontWeight: FontWeight.w500,
+                height: 1.5,
               ),
-              SizedBox(height: LayoutTokens.gr4),
-              Text(
-                l10n.decksEmptyTitle,
-                textAlign: TextAlign.center,
-                style: TypographyTokens.sectionTitle(colors.textPrimary),
-              ),
-              SizedBox(height: LayoutTokens.gr2),
-              Text(
-                l10n.decksEmptyBody,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
-                  fontSize: FontTokens.body,
-                  fontWeight: FontWeight.w500,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     } else {

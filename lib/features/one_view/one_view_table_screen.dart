@@ -202,37 +202,6 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
     }
   }
 
-  Future<void> _abandonTable() async {
-    final l10n = AppLocalizations.of(context);
-    final leave = await showOneViewDialog<bool>(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            scrollable: true,
-            title: Text(l10n.oneViewAbandonTable),
-            content: Text(l10n.oneViewAbandonTableBody),
-            actionsOverflowButtonSpacing: 8,
-            actions: [
-              OutlinedButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(l10n.commonCancel),
-              ),
-              FilledButton(
-                style: OneViewChrome.destructiveAction(context),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(l10n.oneViewAbandonTable),
-              ),
-            ],
-          ),
-    );
-    if (leave != true || !mounted) return;
-    final notifier = ref.read(oneViewProvider.notifier);
-    notifier.reset();
-    await notifier.flushSession();
-    if (!mounted) return;
-    context.go(AppRoutes.lobby);
-  }
-
   Future<void> _finishTable({bool rematch = false}) async {
     final l10n = AppLocalizations.of(context);
     bool? rematchKeepLayout;
@@ -280,6 +249,12 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           seatColor: Colors.transparent,
         ),
     ];
+
+    // An empty table has no match or rewards to finalize.
+    if (!rematch && claimed.isEmpty) {
+      await _closeTable();
+      return;
+    }
 
     OneViewFinalizationResult result;
     try {
@@ -376,10 +351,14 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
       return;
     }
 
+    if (mounted) await _closeTable();
+  }
+
+  Future<void> _closeTable() async {
+    final notifier = ref.read(oneViewProvider.notifier);
     notifier.reset();
     await notifier.flushSession();
-    if (!mounted) return;
-    context.go(AppRoutes.lobby);
+    if (mounted) context.go(AppRoutes.lobby);
   }
 
   /// Returns whether to keep the sitting layout, or null when rematch is skipped.
@@ -1090,7 +1069,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                     );
                     final commanderEnabled = table.commanderDamageEnabled;
                     return OneViewMenuDialog(
-                      key: ValueKey(tab),
+                      expandBody: true,
                       maxWidth: 560,
                       titleWidget: Text(
                         live.displayName,
@@ -1098,15 +1077,13 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                         overflow: TextOverflow.ellipsis,
                         style: OneViewChrome.dialogTitleStyle(context),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      child: _SeatPanel(
+                        selected: tab,
+                        tabs: _SeatTabs(
+                          selected: tab,
+                          onSelect: (value) => changeTab(() => tab = value),
+                        ),
                         children: [
-                          _SeatTabs(
-                            selected: tab,
-                            onSelect: (value) => changeTab(() => tab = value),
-                          ),
-                          const SizedBox(height: 16),
                           if (tab == 0) ...[
                             _SeatCounterRow(
                               label: l10n.oneViewPoisonLabel,
@@ -1617,38 +1594,6 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                 ref.read(oneViewProvider.notifier).randomStartingPlayer();
               },
             ),
-          if (ref.read(oneViewProvider.notifier).canUndo)
-            action(
-              icon: Icons.undo_rounded,
-              label: l10n.gameBarUndo,
-              onTap: () async {
-                Navigator.pop(ctx);
-                final confirmed = await showOneViewDialog<bool>(
-                  context: context,
-                  builder:
-                      (dialogContext) => AlertDialog(
-                        scrollable: true,
-                        title: Text(l10n.oneViewUndoConfirmTitle),
-                        content: Text(l10n.oneViewUndoConfirmBody),
-                        actionsOverflowButtonSpacing: 8,
-                        actions: [
-                          OutlinedButton(
-                            onPressed:
-                                () => Navigator.pop(dialogContext, false),
-                            child: Text(l10n.commonCancel),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(dialogContext, true),
-                            child: Text(l10n.gameBarUndo),
-                          ),
-                        ],
-                      ),
-                );
-                if (confirmed == true && mounted) {
-                  ref.read(oneViewProvider.notifier).undo();
-                }
-              },
-            ),
           action(
             icon: Icons.casino_rounded,
             label: l10n.tableToolsTitle,
@@ -1739,14 +1684,6 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
             unawaited(_finishTable(rematch: true));
           },
         );
-        final abandon = action(
-          icon: Icons.close_rounded,
-          label: l10n.oneViewAbandonTable,
-          onTap: () {
-            Navigator.pop(ctx);
-            unawaited(_abandonTable());
-          },
-        );
         final endTable = action(
           icon: Icons.exit_to_app_rounded,
           label: l10n.oneViewEndTableConfirm,
@@ -1785,33 +1722,68 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           }
           body = Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              ...rows,
-              rule,
-              pairing,
-              resetLife,
-              rematch,
-              abandon,
-              endTable,
-            ],
+            children: [...rows, rule, pairing, resetLife, rematch, endTable],
           );
         } else {
           body = Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              ...entries,
-              rule,
-              pairing,
-              resetLife,
-              rematch,
-              abandon,
-              endTable,
-            ],
+            children: [...entries, rule, pairing, resetLife, rematch, endTable],
           );
         }
 
         return OneViewMenuDialog(title: l10n.oneViewTableMenu, child: body);
       },
+    );
+  }
+}
+
+/// Reset scrolling only for the incoming controls, keeping
+/// the heading and tabs still and avoiding duplicate outgoing tap targets.
+class _SeatPanel extends StatelessWidget {
+  const _SeatPanel({
+    required this.selected,
+    required this.tabs,
+    required this.children,
+  });
+  final int selected;
+  final Widget tabs;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final panel = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tabs,
+        Flexible(
+          child: GameMenuScrollBody(
+            key: ValueKey(selected),
+            padding: const EdgeInsets.only(top: 12, bottom: 8),
+            child:
+                MediaQuery.disableAnimationsOf(context)
+                    ? panel
+                    : TweenAnimationBuilder<double>(
+                      duration: MotionTokens.fast,
+                      curve: Curves.easeOut,
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      child: panel,
+                      builder:
+                          (_, t, child) => Transform.translate(
+                            offset: Offset(0, 5 * (1 - t)),
+                            child: Opacity(
+                              opacity: 0.6 + 0.4 * t,
+                              child: child,
+                            ),
+                          ),
+                    ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -2033,51 +2005,83 @@ class _SeatCounterRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 64),
-      child: Row(
-        children: [
-          if (showPortrait) ...[
-            OneViewPortrait(url: portraitUrl, size: 28),
-            const SizedBox(width: 8),
-          ],
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: OneViewChrome.menuLabelStyle(context),
-            ),
-          ),
+    final heading = Row(
+      children: [
+        if (showPortrait) ...[
+          OneViewPortrait(url: portraitUrl, size: 28),
           const SizedBox(width: 8),
-          _SeatStepButton(
-            icon: Icons.remove_rounded,
-            tooltip: minusLabel,
-            onPressed: onMinus,
+        ],
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: OneViewChrome.menuLabelStyle(context),
           ),
-          const SizedBox(width: LayoutTokens.gr1),
-          SizedBox(
-            width: 48,
-            child: Text(
-              '$value',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.barlowCondensed(
-                color: lethal ? colors.error : colors.textPrimary,
-                fontSize: 32,
-                fontWeight: FontWeight.w600,
-                height: 1,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+        ),
+      ],
+    );
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _SeatStepButton(
+          icon: Icons.remove_rounded,
+          tooltip: minusLabel,
+          onPressed: onMinus,
+        ),
+        const SizedBox(width: LayoutTokens.gr1),
+        SizedBox(
+          width: 48,
+          child: Text(
+            '$value',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.barlowCondensed(
+              color: lethal ? colors.error : colors.textPrimary,
+              fontSize: 32,
+              fontWeight: FontWeight.w600,
+              height: 1,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(width: LayoutTokens.gr1),
-          _SeatStepButton(
-            icon: Icons.add_rounded,
-            tooltip: plusLabel,
-            onPressed: onPlus,
+        ),
+        const SizedBox(width: LayoutTokens.gr1),
+        _SeatStepButton(
+          icon: Icons.add_rounded,
+          tooltip: plusLabel,
+          onPressed: onPlus,
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Leave room for names and portraits on small or rotated screens.
+        final stack =
+            constraints.maxWidth < 248 + (showPortrait ? 36 : 0) ||
+            MediaQuery.textScalerOf(context).scale(16) > 20;
+        if (stack) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading,
+                const SizedBox(height: 4),
+                Center(child: controls),
+              ],
+            ),
+          );
+        }
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Row(
+            children: [
+              Expanded(child: heading),
+              const SizedBox(width: 8),
+              controls,
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -2560,13 +2564,16 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
     _deltaAnim = AnimationController(
       vsync: this,
       duration: MotionTokens.lifeDelta,
+      animationBehavior: AnimationBehavior.preserve,
     )..addStatusListener((status) {
       if (status == AnimationStatus.completed) {
         setState(() => _lastDelta = null);
       }
     });
     const holdThenMove = Interval(0.5, 1.0, curve: Curves.easeOut);
-    _deltaFade = CurvedAnimation(parent: _deltaAnim, curve: holdThenMove);
+    _deltaFade = _deltaAnim
+        .drive(CurveTween(curve: holdThenMove))
+        .drive(Tween<double>(begin: 1, end: 0));
     _bump = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 180),
@@ -2779,7 +2786,10 @@ class _ClaimedSeatState extends State<_ClaimedSeat>
                 eliminated: widget.eliminated,
                 compact: width < 160,
                 delta: _lastDelta,
-                fade: _deltaFade,
+                fade:
+                    MediaQuery.disableAnimationsOf(context)
+                        ? const AlwaysStoppedAnimation<double>(1)
+                        : _deltaFade,
               ),
             ),
           ],
@@ -2960,16 +2970,29 @@ class _SeatStatus extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (change != null)
+          if (change != null && change != 0)
             FadeTransition(
               opacity: fade,
-              child: Text(
-                change > 0 ? '+$change' : '$change',
-                style: GoogleFonts.barlowCondensed(
-                  color: change > 0 ? colors.success : colors.error,
-                  fontSize: compact ? 18 : 22,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: (change > 0 ? colors.success : colors.error)
+                      .withValues(alpha: 0.12),
+                  borderRadius: RadiusTokens.radiusLgIncreased,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 1,
+                  ),
+                  child: Text(
+                    change > 0 ? '+$change' : '$change',
+                    style: GoogleFonts.barlowCondensed(
+                      color: change > 0 ? colors.success : colors.error,
+                      fontSize: compact ? 18 : 22,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
                 ),
               ),
             ),

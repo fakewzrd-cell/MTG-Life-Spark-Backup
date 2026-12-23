@@ -276,6 +276,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lobbyTitle => 'Salon';
 
   @override
+  String get lobbyBadgeOffline => 'Hors ligne';
+
+  @override
+  String get lobbyBadgeWatch => 'Montre compatible';
+
+  @override
+  String get lobbyBadgeHost => 'Héberger';
+
+  @override
+  String get lobbyBadgeJoin => 'Rejoindre';
+
+  @override
   String get oneViewTitle => 'One View';
 
   @override

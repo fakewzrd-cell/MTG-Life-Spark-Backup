@@ -83,18 +83,65 @@ class OneViewSetupScreen extends ConsumerWidget {
                     child: ListView(
                       padding: EdgeInsets.fromLTRB(
                         LayoutTokens.shellPageInset,
-                        LayoutTokens.gr2,
+                        LayoutTokens.gr1,
                         LayoutTokens.shellPageInset,
-                        LayoutTokens.gr2,
+                        LayoutTokens.gr1,
                       ),
                       children: [
-                        Text(
-                          l10n.oneViewPlayersLabel,
-                          style: TypographyTokens.sectionTitle(
-                            colors.textPrimary,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.oneViewPlayersLabel,
+                                style: TypographyTokens.sectionTitle(
+                                  colors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            AnimatedSwitcher(
+                              duration:
+                                  MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 180),
+                              child: SizedBox(
+                                key: ValueKey(config.maxPlayers),
+                                width: 84,
+                                height: 48,
+                                child: buildOneViewSeatSplit(
+                                  split:
+                                      OneViewSeatLayout.defaultFor(
+                                        config.maxPlayers,
+                                      ).split,
+                                  tile:
+                                      (_, upsideDown) => Padding(
+                                        padding: const EdgeInsets.all(2),
+                                        child: RotatedBox(
+                                          quarterTurns: upsideDown ? 2 : 0,
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: colors.primaryAccent
+                                                  .withValues(alpha: .20),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Align(
+                                              alignment: Alignment.bottomCenter,
+                                              child: Container(
+                                                margin: const EdgeInsets.all(2),
+                                                width: 10,
+                                                height: 2,
+                                                color: colors.primaryAccent,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(height: LayoutTokens.gr2),
+                        SizedBox(height: LayoutTokens.gr1),
                         _EqualChoiceRow(
                           choices: [
                             for (var n = 1; n <= 6; n++)
@@ -105,44 +152,7 @@ class OneViewSetupScreen extends ConsumerWidget {
                               ),
                           ],
                         ),
-                        SizedBox(height: LayoutTokens.gr2),
-                        Center(
-                          child: SizedBox(
-                            width: 160,
-                            height: 90,
-                            child: buildOneViewSeatSplit(
-                              split:
-                                  OneViewSeatLayout.defaultFor(
-                                    config.maxPlayers,
-                                  ).split,
-                              tile:
-                                  (_, upsideDown) => Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: RotatedBox(
-                                      quarterTurns: upsideDown ? 2 : 0,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: colors.primaryAccent
-                                              .withValues(alpha: .20),
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Align(
-                                          alignment: Alignment.bottomCenter,
-                                          child: Container(
-                                            margin: const EdgeInsets.all(4),
-                                            width: 10,
-                                            height: 2,
-                                            color: colors.primaryAccent,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                            ),
-                          ),
-                        ),
+                        SizedBox(height: LayoutTokens.gr1),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(l10n.oneViewQuickGuests),
@@ -153,14 +163,14 @@ class OneViewSetupScreen extends ConsumerWidget {
                                       .read(_quickGuestsProvider.notifier)
                                       .state = value,
                         ),
-                        SizedBox(height: LayoutTokens.gr4),
+                        const SizedBox(height: 12),
                         Text(
                           l10n.hostFormat,
                           style: TypographyTokens.sectionTitle(
                             colors.textPrimary,
                           ),
                         ),
-                        SizedBox(height: LayoutTokens.gr2),
+                        SizedBox(height: LayoutTokens.gr1),
                         DropdownButtonFormField<GameFormat>(
                           initialValue: config.format,
                           isExpanded: true,
@@ -183,14 +193,14 @@ class OneViewSetupScreen extends ConsumerWidget {
                             }
                           },
                         ),
-                        SizedBox(height: LayoutTokens.gr4),
+                        const SizedBox(height: 12),
                         Text(
                           l10n.hostStartingLife,
                           style: TypographyTokens.sectionTitle(
                             colors.textPrimary,
                           ),
                         ),
-                        SizedBox(height: LayoutTokens.gr2),
+                        SizedBox(height: LayoutTokens.gr1),
                         _EqualChoiceRow(
                           choices: [
                             for (final life in _presetLives)
@@ -220,15 +230,33 @@ class OneViewSetupScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        SizedBox(height: LayoutTokens.gr4),
-                        Text(
-                          l10n.hostGameplay,
-                          style: TypographyTokens.sectionTitle(
-                            colors.textPrimary,
+                        const SizedBox(height: 12),
+                        Material(
+                          color: colors.surface,
+                          borderRadius: RadiusTokens.radiusXl,
+                          clipBehavior: Clip.antiAlias,
+                          child: ExpansionTile(
+                            key: const PageStorageKey('one-view-gameplay'),
+                            shape: const Border(),
+                            collapsedShape: const Border(),
+                            leading: Icon(
+                              Icons.tune_rounded,
+                              color: colors.primaryAccent,
+                            ),
+                            title: Text(
+                              l10n.hostGameplay,
+                              style: TypographyTokens.sectionTitle(
+                                colors.textPrimary,
+                              ),
+                            ),
+                            children: [
+                              _GameplayToggles(
+                                config: config,
+                                notifier: notifier,
+                              ),
+                            ],
                           ),
                         ),
-                        SizedBox(height: LayoutTokens.gr2),
-                        _GameplayToggles(config: config, notifier: notifier),
                       ],
                     ),
                   ),

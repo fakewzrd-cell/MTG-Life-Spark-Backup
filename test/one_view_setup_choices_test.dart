@@ -62,6 +62,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('75'), findsOneWidget);
 
+    expect(
+      tester.getBottomLeft(find.text('Gameplay')).dy,
+      lessThan(tester.getTopLeft(find.text('Start table')).dy),
+    );
+    expect(find.text('Drag to deal damage'), findsNothing);
+    await tester.ensureVisible(find.text('Gameplay'));
+    await tester.tap(find.text('Gameplay'));
+    await tester.pumpAndSettle();
     final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
     list.position.jumpTo(list.position.maxScrollExtent);
     await tester.pump();

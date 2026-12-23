@@ -29,6 +29,57 @@ void main() {
     _mockWakelock();
   });
 
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'life change is readable immediately and expires (reduced motion $reduced)',
+      (tester) async {
+        tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: reduced);
+        addTearDown(
+          tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final c = await _openTable(tester, const Size(390, 844));
+        final n = c.read(oneViewProvider.notifier);
+        n.adjustLife(0, -3);
+        await tester.pump();
+        final delta = find.text('-3');
+        final fade = tester.widget<FadeTransition>(
+          find.ancestor(of: delta, matching: find.byType(FadeTransition)).first,
+        );
+        expect(fade.opacity.value, 1);
+        await tester.pump(const Duration(milliseconds: 1200));
+        expect(
+          fade.opacity.value,
+          reduced ? equals(1) : inExclusiveRange(0, 1),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(delta, findsNothing);
+      },
+    );
+  }
+
+  testWidgets('narrow seat menu puts controls below the label', (tester) async {
+    await _openTable(tester, const Size(320, 640), textScale: 1.3);
+    await tester.tap(find.text('Nissa'));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    final poison = find.text('Poison');
+    expect(
+      tester.getBottomLeft(poison).dy,
+      lessThan(tester.getCenter(find.text('0').first).dy),
+    );
+    final tabCenter = tester.getCenter(find.text('Player'));
+    await tester.tap(find.text('Player'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Player')), tabCenter);
+    expect(
+      tester.getCenter(find.text('Rename')).dy - tabCenter.dy,
+      lessThan(100),
+    );
+    expect(find.text('Rename'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('48dp circles tap, repeat by five, vibrate and stop on release', (
     tester,
   ) async {
@@ -671,6 +722,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Appearance'));
     await tester.pumpAndSettle();
+    final tabCenter = tester.getCenter(find.text('Appearance'));
     final hint = find.byIcon(Icons.keyboard_arrow_down_rounded);
     expect(hint, findsOneWidget);
     final bar = tester.widget<RawScrollbar>(find.byType(RawScrollbar));
@@ -682,6 +734,7 @@ void main() {
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(hint, findsNothing);
+    expect(tester.getCenter(find.text('Appearance')), tabCenter);
     position.jumpTo(0);
     await tester.pumpAndSettle();
     expect(hint, findsOneWidget);
@@ -716,6 +769,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
     expect(find.text('End turn'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+    expect(find.text('Leave without saving'), findsNothing);
+    expect(find.text('End table'), findsOneWidget);
     await tester.tap(find.text('Table settings'));
     await tester.pumpAndSettle();
     expect(find.text('Drag to deal damage'), findsOneWidget);
@@ -787,18 +843,20 @@ void main() {
 
     expect(find.text('End turn'), findsNothing);
     expect(find.text('Roll for First Player'), findsNothing);
-    final undo = _inkRect(tester, 'Undo');
+    expect(find.text('Undo'), findsNothing);
+    expect(find.text('Leave without saving'), findsNothing);
+    final layout = _inkRect(tester, 'Sitting layout');
     final tools = _inkRect(tester, 'Tools');
     final settings = _inkRect(tester, 'Table settings');
     final players = _inkRect(tester, 'Player count');
     final end = _inkRect(tester, 'End table');
     final divider = tester.getRect(find.byType(Divider));
-    expect(undo.top, closeTo(tools.top, 1));
-    expect(settings.top, closeTo(players.top, 1));
+    expect(settings.top, closeTo(tools.top, 1));
+    expect(layout.top, closeTo(players.top, 1));
     expect(tools.height, closeTo(settings.height, 1));
-    expect(tools.left - undo.right, closeTo(16, 1));
-    expect(end.left, closeTo(undo.left, 1));
-    expect(end.right, closeTo(tools.right, 1));
+    expect(settings.left - tools.right, closeTo(16, 1));
+    expect(end.left, closeTo(tools.left, 1));
+    expect(end.right, closeTo(settings.right, 1));
     expect(end.width, greaterThan(tools.width * 1.5));
     expect(divider.left, closeTo(end.left, 1));
     expect(divider.right, closeTo(end.right, 1));

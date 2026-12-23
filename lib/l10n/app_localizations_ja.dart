@@ -264,6 +264,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lobbyTitle => 'ロビー';
 
   @override
+  String get lobbyBadgeOffline => 'オフライン';
+
+  @override
+  String get lobbyBadgeWatch => 'ウォッチ対応';
+
+  @override
+  String get lobbyBadgeHost => '主催';
+
+  @override
+  String get lobbyBadgeJoin => '参加';
+
+  @override
   String get oneViewTitle => 'One View';
 
   @override
