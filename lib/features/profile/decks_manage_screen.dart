@@ -107,6 +107,7 @@ class _DecksManageScreenState extends ConsumerState<DecksManageScreen> {
   GameFormat? _formatFilter;
   DeckStyle? _styleFilter;
   int? _bracketFilter;
+  bool _filtersOpen = false;
 
   @override
   void initState() {
@@ -215,8 +216,13 @@ class _DecksManageScreenState extends ConsumerState<DecksManageScreen> {
     ref.listen(deckListRevisionProvider, (_, __) => _reload());
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final hasFilters =
-        _formatFilter != null || _styleFilter != null || _bracketFilter != null;
+    final filterCount =
+        <Object?>[
+          _formatFilter,
+          _styleFilter,
+          _bracketFilter,
+        ].whereType<Object>().length;
+    final hasFilters = filterCount > 0;
     final hasBrowseNarrowing = hasFilters || _query.isNotEmpty;
     final filtered =
         _decks
@@ -322,58 +328,95 @@ class _DecksManageScreenState extends ConsumerState<DecksManageScreen> {
               style: TextStyle(color: colors.textPrimary),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.only(bottom: LayoutTokens.gr3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AlbumBrowseChip(
-                  key: const ValueKey('library-format-filter'),
-                  icon: Icons.category_outlined,
-                  label: _formatFilter?.displayName ?? l10n.decksFilterFormat,
-                  onTap: _pickFormatFilter,
+          Row(
+            children: [
+              Expanded(
+                child: AlbumBrowseChip(
+                  key: const ValueKey('library-filters'),
+                  icon: Icons.filter_list_rounded,
+                  label:
+                      hasFilters
+                          ? '${l10n.albumFilter} ($filterCount)'
+                          : l10n.albumFilter,
+                  expanded: _filtersOpen,
+                  onTap: () => setState(() => _filtersOpen = !_filtersOpen),
                 ),
-                SizedBox(height: LayoutTokens.gr2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AlbumBrowseChip(
-                        key: const ValueKey('library-style-filter'),
-                        icon: Icons.palette_outlined,
-                        label:
-                            _styleFilter == null
-                                ? l10n.decksFilterStyle
-                                : localizedDeckStyleName(l10n, _styleFilter!),
-                        onTap: _pickStyleFilter,
-                      ),
-                    ),
-                    SizedBox(width: LayoutTokens.gr2),
-                    Expanded(
-                      child: AlbumBrowseChip(
-                        key: const ValueKey('library-bracket-filter'),
-                        icon: Icons.workspace_premium_outlined,
-                        label: libraryBracketFilterLabel(l10n, _bracketFilter),
-                        onTap: _pickBracketFilter,
-                      ),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: LayoutTokens.gr2),
+              Expanded(
+                child: _DeckListingSwitch(
+                  listing: listing,
+                  onChanged: (value) {
+                    ref.read(deckLibraryListingProvider.notifier).state = value;
+                  },
                 ),
-                if (hasBrowseNarrowing && !noMatches)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: _clearFiltersButton(
-                      l10n,
-                      key: const ValueKey('library-clear-filters'),
-                    ),
-                  ),
-              ],
-            ),
+              ),
+            ],
           ),
-          _DeckListingSwitch(
-            listing: listing,
-            onChanged: (value) {
-              ref.read(deckLibraryListingProvider.notifier).state = value;
-            },
+          AnimatedSize(
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+            alignment: Alignment.topCenter,
+            child:
+                !_filtersOpen
+                    ? const SizedBox.shrink()
+                    : Padding(
+                      padding: EdgeInsets.only(top: LayoutTokens.gr2),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AlbumBrowseChip(
+                            key: const ValueKey('library-format-filter'),
+                            icon: Icons.category_outlined,
+                            label:
+                                _formatFilter?.displayName ??
+                                l10n.decksFilterFormat,
+                            onTap: _pickFormatFilter,
+                          ),
+                          SizedBox(height: LayoutTokens.gr2),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: AlbumBrowseChip(
+                                  key: const ValueKey('library-style-filter'),
+                                  icon: Icons.palette_outlined,
+                                  label:
+                                      _styleFilter == null
+                                          ? l10n.decksFilterStyle
+                                          : localizedDeckStyleName(
+                                            l10n,
+                                            _styleFilter!,
+                                          ),
+                                  onTap: _pickStyleFilter,
+                                ),
+                              ),
+                              SizedBox(width: LayoutTokens.gr2),
+                              Expanded(
+                                child: AlbumBrowseChip(
+                                  key: const ValueKey('library-bracket-filter'),
+                                  icon: Icons.workspace_premium_outlined,
+                                  label: libraryBracketFilterLabel(
+                                    l10n,
+                                    _bracketFilter,
+                                  ),
+                                  onTap: _pickBracketFilter,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (hasBrowseNarrowing && !noMatches)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: _clearFiltersButton(
+                                l10n,
+                                key: const ValueKey('library-clear-filters'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
           ),
           SizedBox(height: LayoutTokens.gr3),
           if (noMatches)
@@ -550,7 +593,7 @@ class _DeckLibraryTile extends StatelessWidget {
               final tileWidth =
                   constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
               final artWidth =
-                  hasArt ? (tileWidth * 0.34).clamp(112.0, 200.0) : 0.0;
+                  hasArt ? (tileWidth * 0.31).clamp(76.0, 180.0) : 0.0;
               final textInset =
                   hasArt ? artWidth + LayoutTokens.gr2 : LayoutTokens.gr4;
               return Stack(
@@ -631,7 +674,7 @@ class _DeckLibraryTile extends StatelessWidget {
                                       context,
                                     ).decksNoCoverCard
                                     : commanderLine,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: colors.textSecondary,
@@ -723,16 +766,45 @@ class _DeckListingSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Wrap(
-      spacing: LayoutTokens.gr1,
-      children: [
-        for (final mode in DeckLibraryListing.values)
-          ChoiceChip(
-            label: Text(_deckListingLabel(l10n, mode)),
-            selected: listing == mode,
-            onSelected: (_) => onChanged(mode),
-          ),
-      ],
+    return AlbumBrowseChip(
+      key: const ValueKey('library-display'),
+      icon: switch (listing) {
+        DeckLibraryListing.formats => Icons.view_list_rounded,
+        DeckLibraryListing.covers => Icons.grid_view_rounded,
+        DeckLibraryListing.alpha => Icons.sort_by_alpha_rounded,
+      },
+      label: _deckListingLabel(l10n, listing),
+      onTap: () async {
+        final mode = await showModalBottomSheet<DeckLibraryListing>(
+          context: context,
+          useSafeArea: true,
+          useRootNavigator: true,
+          builder:
+              (context) => SafeArea(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final mode in DeckLibraryListing.values)
+                          ListTile(
+                            selected: mode == listing,
+                            title: Text(_deckListingLabel(l10n, mode)),
+                            trailing:
+                                mode == listing
+                                    ? const Icon(Icons.check_rounded)
+                                    : null,
+                            onTap: () => Navigator.pop(context, mode),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+        );
+        if (context.mounted && mode != null) onChanged(mode);
+      },
     );
   }
 }

@@ -262,6 +262,7 @@
   "profileChangePicture": "Changer la photo de profil",
   "profileStatRecord": "Bilan",
   "profileStatSparks": "Sparks",
+  "profilePlayedLabel": "Jouées",
   "profileStatGames": "Parties",
   "profileEmptyRecentGames": "Jouez votre première partie pour débloquer les statistiques et l’historique.",
   "profileEmptyDeckPerf": "Ajoutez un deck pour suivre les perfs du commander ici.",

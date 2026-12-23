@@ -166,45 +166,47 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
                   )
                   : _saveFailed
                   ? Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(LayoutTokens.gr4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            color: colors.primaryAccent,
-                            size: 48,
-                          ),
-                          SizedBox(height: LayoutTokens.gr3),
-                          Text(
-                            l10n.endGameSaveFailedTitle,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.titleMedium?.copyWith(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w700,
+                    child: SingleChildScrollView(
+                      child: Padding(
+                        padding: EdgeInsets.all(LayoutTokens.gr4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              color: colors.primaryAccent,
+                              size: 48,
                             ),
-                          ),
-                          SizedBox(height: LayoutTokens.gr2),
-                          Text(
-                            l10n.endGameSaveFailedBody,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: colors.textSecondary),
-                          ),
-                          SizedBox(height: LayoutTokens.gr4),
-                          UiButton(
-                            label: l10n.endGameRetry,
-                            onPressed: _saveMatch,
-                          ),
-                          SizedBox(height: LayoutTokens.gr2),
-                          UiButton(
-                            label: l10n.endGameContinueWithoutSaving,
-                            variant: UiButtonVariant.secondary,
-                            onPressed: () => _leaveToHome(context),
-                          ),
-                        ],
+                            SizedBox(height: LayoutTokens.gr3),
+                            Text(
+                              l10n.endGameSaveFailedTitle,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.titleMedium?.copyWith(
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            SizedBox(height: LayoutTokens.gr2),
+                            Text(
+                              l10n.endGameSaveFailedBody,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: colors.textSecondary),
+                            ),
+                            SizedBox(height: LayoutTokens.gr4),
+                            UiButton(
+                              label: l10n.endGameRetry,
+                              onPressed: _saveMatch,
+                            ),
+                            SizedBox(height: LayoutTokens.gr2),
+                            UiButton(
+                              label: l10n.endGameContinueWithoutSaving,
+                              variant: UiButtonVariant.secondary,
+                              onPressed: () => _leaveToHome(context),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   )
@@ -224,7 +226,39 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
 
                         SizedBox(height: LayoutTokens.gr4),
 
-                        // ── Post-game feedback sits under the poster ──────────
+                        // ── Final standings ────────────────────────────────────
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: LayoutTokens.shellPageInset,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.endGameFinalStandings,
+                                style: TypographyTokens.sectionTitle(
+                                  colors.textSecondary,
+                                ).copyWith(
+                                  fontSize: FontTokens.label,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                              SizedBox(height: LayoutTokens.gr1),
+                              ...game.players.map(
+                                (p) => _FinalPlayerRow(
+                                  p: p,
+                                  isWinner: p.playerId == game.winnerPlayerId,
+                                  isLocal: p.playerId == game.localPlayerId,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(height: LayoutTokens.gr5),
+
+                        // ── Post-game feedback ──────────
                         if (_result != null && _result!.matchId.isNotEmpty)
                           _FeedbackCard(
                             game: game,
@@ -271,39 +305,6 @@ class _EndGameScreenState extends ConsumerState<EndGameScreen> {
 
                         SizedBox(height: LayoutTokens.gr4),
 
-                        // ── Final standings ────────────────────────────────────
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: LayoutTokens.shellPageInset,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.endGameFinalStandings,
-                                style: TypographyTokens.sectionTitle(
-                                  colors.textSecondary,
-                                ).copyWith(
-                                  fontSize: FontTokens.label,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                              SizedBox(height: LayoutTokens.gr1),
-                              ...game.players.map(
-                                (p) => _FinalPlayerRow(
-                                  p: p,
-                                  isWinner: p.playerId == game.winnerPlayerId,
-                                  isLocal: p.playerId == game.localPlayerId,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        SizedBox(height: LayoutTokens.gr5),
-
-                        // ── Actions ────────────────────────────────────────────
                         _ActionButtons(onHome: () => _leaveToHome(context)),
 
                         SizedBox(height: LayoutTokens.gr5),
@@ -551,11 +552,29 @@ class _RankBar extends StatelessWidget {
         SizedBox(height: LayoutTokens.gr1),
         ClipRRect(
           borderRadius: RadiusTokens.radiusPill,
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 8,
-            backgroundColor: colors.backgroundSecondary,
-            color: colors.emphasis,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(
+              begin:
+                  result.leveledUp
+                      ? 0.0
+                      : ((xpInLevel - result.xpGained) / xpNeeded).clamp(
+                        0.0,
+                        1.0,
+                      ),
+              end: fraction,
+            ),
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+            builder:
+                (_, progress, __) => LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  backgroundColor: colors.backgroundSecondary,
+                  color: colors.emphasis,
+                ),
           ),
         ),
         SizedBox(height: LayoutTokens.gr1),
@@ -564,7 +583,7 @@ class _RankBar extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: colors.emphasis,
-            fontSize: FontTokens.hudSm,
+            fontSize: FontTokens.title,
             fontWeight: FontWeight.w700,
           ),
         ),

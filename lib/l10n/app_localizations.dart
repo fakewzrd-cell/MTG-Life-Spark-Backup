@@ -2625,6 +2625,12 @@ abstract class AppLocalizations {
   /// **'Sparks'**
   String get profileStatSparks;
 
+  /// No description provided for @profilePlayedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Played'**
+  String get profilePlayedLabel;
+
   /// No description provided for @profileStatGames.
   ///
   /// In en, this message translates to:

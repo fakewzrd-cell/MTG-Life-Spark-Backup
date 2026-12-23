@@ -1440,6 +1440,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileStatSparks => 'Sparks';
 
   @override
+  String get profilePlayedLabel => 'Jouées';
+
+  @override
   String get profileStatGames => 'Parties';
 
   @override

@@ -1436,6 +1436,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileStatSparks => 'Sparks';
 
   @override
+  String get profilePlayedLabel => 'Jogos';
+
+  @override
   String get profileStatGames => 'Partidas';
 
   @override
@@ -5541,6 +5544,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get profileStatSparks => 'Sparks';
+
+  @override
+  String get profilePlayedLabel => 'Jogos';
 
   @override
   String get profileStatGames => 'Partidas';

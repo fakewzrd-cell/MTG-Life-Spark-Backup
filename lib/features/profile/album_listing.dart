@@ -378,17 +378,24 @@ class AlbumBrowseChip extends StatelessWidget {
     required this.icon,
     required this.label,
     this.onTap,
+    this.expanded = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final radius = BorderRadius.circular(RadiusTokens.lg);
-    final face = _AlbumBrowseChipFace(icon: icon, label: label, colors: colors);
+    final face = _AlbumBrowseChipFace(
+      expanded: expanded,
+      icon: icon,
+      label: label,
+      colors: colors,
+    );
     return Material(
       color: colors.surface,
       borderRadius: radius,
@@ -405,41 +412,45 @@ class _AlbumBrowseChipFace extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.colors,
+    required this.expanded,
   });
 
   final IconData icon;
   final String label;
   final AppColorTokens colors;
+  final bool expanded;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: LayoutTokens.gr2,
-        vertical: 10,
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: colors.primaryAccent),
-          SizedBox(width: LayoutTokens.gr1),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.w600,
-                fontSize: FontTokens.sm,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: colors.primaryAccent),
+            SizedBox(width: LayoutTokens.gr1),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: FontTokens.sm,
+                ),
               ),
             ),
-          ),
-          Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 18,
-            color: colors.textSecondary,
-          ),
-        ],
+            Icon(
+              expanded
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: colors.textSecondary,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1270,7 +1281,7 @@ class _CountStepper extends StatelessWidget {
       );
     }
     final l10n = AppLocalizations.of(context);
-    final size = dense ? 28.0 : 32.0;
+    final size = dense ? 36.0 : 48.0;
     final iconSize = dense ? 16.0 : 18.0;
     final foreground = dense ? const Color(0xFF1A1A1A) : colors.textPrimary;
     Widget button(IconData icon, String tooltip, VoidCallback? onPressed) {
@@ -1281,8 +1292,8 @@ class _CountStepper extends StatelessWidget {
         color: foreground,
         disabledColor: foreground.withValues(alpha: 0.35),
         padding: EdgeInsets.zero,
-        visualDensity: VisualDensity.compact,
-        constraints: BoxConstraints.tightFor(width: size, height: size),
+        visualDensity: VisualDensity.standard,
+        constraints: BoxConstraints.tightFor(width: size, height: 48),
       );
     }
 

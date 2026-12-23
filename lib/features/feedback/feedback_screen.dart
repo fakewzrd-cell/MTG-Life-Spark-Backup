@@ -51,34 +51,38 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       appBar: UiAppBar(title: l10n.feedbackTitle),
       backgroundColor: colors.backgroundPrimary,
       body: ListView(
         padding: LayoutTokens.shellListPadding(context, top: LayoutTokens.gr4),
         children: [
-          const Center(child: Text('🛡️', style: TextStyle(fontSize: 48))),
-          SizedBox(height: LayoutTokens.gr4),
-          Text(
-            l10n.feedbackHeadline,
-            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-              fontSize: MediaQuery.sizeOf(context).width < 360 ? 22 : 26,
-              fontWeight: FontWeight.w800,
+          if (!typing) ...[
+            const Center(child: Text('🛡️', style: TextStyle(fontSize: 48))),
+            SizedBox(height: LayoutTokens.gr4),
+            Text(
+              l10n.feedbackHeadline,
+              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                fontSize: MediaQuery.sizeOf(context).width < 360 ? 22 : 26,
+                fontWeight: FontWeight.w800,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: LayoutTokens.gr1),
-          Text(
-            l10n.feedbackBody,
-            style: Theme.of(context).textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: LayoutTokens.gr5),
+            SizedBox(height: LayoutTokens.gr1),
+            Text(
+              l10n.feedbackBody,
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: LayoutTokens.gr5),
+          ],
           UiTextField(
+            key: const ValueKey("feedback-message"),
             controller: _messageController,
             labelText: l10n.feedbackMessageLabel,
             hintText: l10n.feedbackMessageHint,
-            maxLines: 6,
+            maxLines: typing ? 3 : 6,
             maxLength: 500,
           ),
           SizedBox(height: LayoutTokens.gr4),

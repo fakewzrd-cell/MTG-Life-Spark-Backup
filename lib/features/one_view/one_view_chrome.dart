@@ -63,12 +63,13 @@ class OneViewMenuDialog extends StatelessWidget {
     this.titleWidget,
     required this.child,
     this.maxWidth,
+    this.maxHeight,
     this.expandBody = false,
   });
   final String? title;
   final Widget? titleWidget;
   final Widget child;
-  final double? maxWidth;
+  final double? maxWidth, maxHeight;
   final bool expandBody;
 
   @override
@@ -77,6 +78,7 @@ class OneViewMenuDialog extends StatelessWidget {
         titleWidget ??
         Text(title!, style: OneViewChrome.dialogTitleStyle(context)),
     maxWidth: maxWidth,
+    maxHeight: maxHeight,
     headerLeadingInset: 24,
     expandBody: expandBody,
     child: child,

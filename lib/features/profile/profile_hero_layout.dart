@@ -27,7 +27,10 @@ class ProfileHeroLayoutMetrics {
   final double overlayBottomPadding;
   final double overlayTopReserve;
 
-  factory ProfileHeroLayoutMetrics.resolve(BuildContext context) {
+  factory ProfileHeroLayoutMetrics.resolve(
+    BuildContext context, {
+    bool insideSafeArea = false,
+  }) {
     final textScaler = MediaQuery.textScalerOf(context);
     final textScale = _clampedUnitScale(textScaler.scale(1));
     final padding = MediaQuery.paddingOf(context);
@@ -50,7 +53,7 @@ class ProfileHeroLayoutMetrics {
     final overlayContentHeight =
         identityRowHeight + LayoutTokens.gr4 + statsPillHeight * textScale;
 
-    final topInset = padding.top;
+    final topInset = insideSafeArea ? 0.0 : padding.top;
     // Clears status bar plus room for the top-trailing Edit/Done pill.
     final overlayTopReserve =
         topInset + LayoutTokens.gr2 + LayoutTokens.minTapTarget;

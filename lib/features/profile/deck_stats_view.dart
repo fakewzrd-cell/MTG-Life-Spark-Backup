@@ -11,6 +11,46 @@ import '../../ui/tokens/font_tokens.dart';
 import '../../ui/tokens/layout_tokens.dart';
 import '../../ui/tokens/radius_tokens.dart';
 import 'deck_stats.dart';
+import 'library_destination_switch.dart';
+
+/// Keep the cover in place when still visible. Once pinned, start a newly
+/// selected page at the top of its content instead of inheriting a deep offset.
+class DeckPageHeader extends StatelessWidget {
+  const DeckPageHeader({
+    super.key,
+    required this.showStats,
+    required this.onChanged,
+  });
+  final bool showStats;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder:
+        (context, bounds) => PinnedHeaderSliver(
+          child: ColoredBox(
+            color: AppColorTokens.of(context).backgroundPrimary,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: LayoutTokens.gr4,
+                vertical: LayoutTokens.gr1,
+              ),
+              child: DeckAlbumPageSwitch(
+                showStats: showStats,
+                onChanged: (next) {
+                  if (next == showStats) return;
+                  final scroll = Scrollable.of(context).position;
+                  if (scroll.pixels > bounds.precedingScrollExtent) {
+                    scroll.jumpTo(bounds.precedingScrollExtent);
+                  }
+                  onChanged(next);
+                },
+              ),
+            ),
+          ),
+        ),
+  );
+}
 
 class DeckAlbumPageSwitch extends StatelessWidget {
   const DeckAlbumPageSwitch({
@@ -37,7 +77,7 @@ class DeckAlbumPageSwitch extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: _PageSegment(
+              child: LibrarySegment(
                 label: l10n.deckAlbumTabCards,
                 selected: !showStats,
                 colors: colors,
@@ -45,7 +85,7 @@ class DeckAlbumPageSwitch extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: _PageSegment(
+              child: LibrarySegment(
                 label: l10n.deckAlbumTabStats,
                 selected: showStats,
                 colors: colors,
@@ -53,45 +93,6 @@ class DeckAlbumPageSwitch extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PageSegment extends StatelessWidget {
-  const _PageSegment({
-    required this.label,
-    required this.selected,
-    required this.colors,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final AppColorTokens colors;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(RadiusTokens.pill);
-    return Material(
-      color: selected ? colors.primaryAccent : Colors.transparent,
-      borderRadius: radius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? Colors.white : colors.textPrimary,
-              fontSize: FontTokens.body,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
         ),
       ),
     );

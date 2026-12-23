@@ -160,7 +160,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             .toList();
 
     final colors = AppColorTokens.of(context);
-    final heroMetrics = ProfileHeroLayoutMetrics.resolve(context);
+    final heroMetrics = ProfileHeroLayoutMetrics.resolve(
+      context,
+      insideSafeArea: true,
+    );
     final hPad = heroMetrics.overlayHPadding;
     final scrollBottomPad = LayoutTokens.shellBottomInset(context);
     final firstPlayed =
@@ -173,7 +176,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Scaffold(
       backgroundColor: colors.backgroundPrimary,
       body: SafeArea(
-        top: false,
+        top: true,
         bottom: false,
         child: CustomScrollView(
           key: ValueKey('${profileWatch.revision}-$_editing'),
@@ -192,7 +195,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onEditAvatar: () => context.push(AppRoutes.profileAvatar),
               ),
             ),
-            SliverToBoxAdapter(child: SizedBox(height: LayoutTokens.gr4)),
+            SliverToBoxAdapter(child: SizedBox(height: LayoutTokens.gr2)),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(hPad, 0, hPad, scrollBottomPad),
               sliver: SliverList(
@@ -732,7 +735,7 @@ class _ProfileFloatingStatsPill extends StatelessWidget {
               Expanded(
                 child: _StatColumn(
                   value: _formatProfileStat(games),
-                  shortLabel: l10n.profileStatGames,
+                  shortLabel: l10n.profilePlayedLabel,
                 ),
               ),
             ],

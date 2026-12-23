@@ -96,6 +96,10 @@ class _MatchFlipCardState extends State<_MatchFlipCard>
   void didUpdateWidget(_MatchFlipCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.showBack == widget.showBack) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ctrl.value = widget.showBack ? 1 : 0;
+      return;
+    }
     if (widget.showBack) {
       _ctrl.forward();
     } else {
@@ -385,61 +389,112 @@ class ProfileFocusCarousel extends StatefulWidget {
 }
 
 class _ProfileFocusCarouselState extends State<ProfileFocusCarousel> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: widget.height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          const gap = LayoutTokens.gr2;
-          final cardWidth = math.min(
-            kProfileCarouselCardWidth,
-            constraints.maxWidth,
-          );
-          final itemExtent = cardWidth + gap;
-          // The section is inset from the screen. Let the row paint through
-          // that margin so the next card is not cut off at the content edge.
-          const bleed = LayoutTokens.shellPageInset;
-          final rowWidth = constraints.maxWidth + bleed;
-          final trailing = math.max(0.0, rowWidth - cardWidth);
-          return OverflowBox(
-            alignment: Alignment.centerLeft,
-            minWidth: rowWidth,
-            maxWidth: rowWidth,
-            child: SizedBox(
-              width: rowWidth,
-              height: widget.height,
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(context).copyWith(
-                  dragDevices: const {
-                    PointerDeviceKind.touch,
-                    PointerDeviceKind.mouse,
-                    PointerDeviceKind.trackpad,
-                    PointerDeviceKind.stylus,
-                  },
-                ),
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemExtent: itemExtent,
-                  padding: EdgeInsets.only(right: trailing),
-                  physics: _ProfileCardSnapPhysics(
-                    itemExtent: itemExtent,
-                    itemCount: widget.children.length,
+    final count = widget.children.length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: widget.height,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = LayoutTokens.gr2;
+              final cardWidth = math.min(
+                kProfileCarouselCardWidth,
+                constraints.maxWidth,
+              );
+              final itemExtent = cardWidth + gap;
+              // The section is inset from the screen. Let the row paint through
+              // that margin so the next card is not cut off at the content edge.
+              const bleed = LayoutTokens.shellPageInset;
+              final rowWidth = constraints.maxWidth + bleed;
+              final trailing = math.max(0.0, rowWidth - cardWidth);
+              return OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: rowWidth,
+                maxWidth: rowWidth,
+                child: SizedBox(
+                  width: rowWidth,
+                  height: widget.height,
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(
+                      dragDevices: const {
+                        PointerDeviceKind.touch,
+                        PointerDeviceKind.mouse,
+                        PointerDeviceKind.trackpad,
+                        PointerDeviceKind.stylus,
+                      },
+                    ),
+                    child: ListView.builder(
+                      controller: _scroll,
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      itemExtent: itemExtent,
+                      padding: EdgeInsets.only(right: trailing),
+                      physics: _ProfileCardSnapPhysics(
+                        itemExtent: itemExtent,
+                        itemCount: widget.children.length,
+                      ),
+                      itemCount: widget.children.length,
+                      itemBuilder: (context, index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: gap),
+                          child: widget.children[index],
+                        );
+                      },
+                    ),
                   ),
-                  itemCount: widget.children.length,
-                  itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: gap),
-                      child: widget.children[index],
-                    );
-                  },
                 ),
-              ),
+              );
+            },
+          ),
+        ),
+        if (count > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: ListenableBuilder(
+              listenable: _scroll,
+              builder: (context, _) {
+                final pos = _scroll.hasClients ? _scroll.position : null;
+                final fraction =
+                    pos != null &&
+                            pos.hasContentDimensions &&
+                            pos.maxScrollExtent > 0
+                        ? (pos.pixels / pos.maxScrollExtent).clamp(0.0, 1.0)
+                        : 0.0;
+                final colors = AppColorTokens.of(context);
+                return SizedBox(
+                  width: 64,
+                  height: 4,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.borderSubtle,
+                      borderRadius: RadiusTokens.radiusPill,
+                    ),
+                    child: Align(
+                      alignment: Alignment(2 * fraction - 1, 0),
+                      child: Container(
+                        width: math.max(12.0, 64 / count),
+                        decoration: BoxDecoration(
+                          color: colors.primaryAccent,
+                          borderRadius: RadiusTokens.radiusPill,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
+          ),
+      ],
     );
   }
 }
@@ -596,7 +651,7 @@ class ProfileHeaderCircleButton extends StatelessWidget {
     required this.colors,
     required this.tooltip,
     this.onPressed,
-    this.size = 36,
+    this.size = 48,
     this.iconSize = 20,
   });
 
@@ -812,8 +867,11 @@ List<MatchRecord> _filterMatchesForRecentGames(
 
 Color _recentMatchResultColor(MatchRecord m, AppColorTokens colors) {
   if (m.result == 'win') return colors.success;
-  if (m.result == 'concede' || m.result == 'unresolved' || m.result == 'hosted')
+  if (m.result == 'concede' ||
+      m.result == 'unresolved' ||
+      m.result == 'hosted') {
     return colors.warning;
+  }
   return colors.error;
 }
 
@@ -1094,21 +1152,18 @@ class _ProfileRecentGamesModuleState extends State<ProfileRecentGamesModule> {
       children: [
         titleRow(),
         SizedBox(height: LayoutTokens.gr2),
-        SizedBox(
+        ProfileFocusCarousel(
           height: cardHeight,
-          child: ProfileFocusCarousel(
-            height: cardHeight,
-            children: [
-              for (final match in filtered)
-                _ProfileRecentMatchCard(
-                  key: ValueKey<String>(match.matchId),
-                  match: match,
-                  colors: c,
-                  width: kProfileCarouselCardWidth,
-                  height: cardHeight,
-                ),
-            ],
-          ),
+          children: [
+            for (final match in filtered)
+              _ProfileRecentMatchCard(
+                key: ValueKey<String>(match.matchId),
+                match: match,
+                colors: c,
+                width: kProfileCarouselCardWidth,
+                height: cardHeight,
+              ),
+          ],
         ),
       ],
     );
@@ -1302,8 +1357,9 @@ class _ProfileRecentMatchCardState
   Widget build(BuildContext context) {
     final m = widget.match;
     final colors = widget.colors;
-    final fmt = DateFormat('MMM d, y');
-    final timeFmt = DateFormat('HH:mm');
+    final locale = Localizations.localeOf(context).toString();
+    final fmt = DateFormat.yMMMd(locale);
+    final timeFmt = DateFormat.Hm(locale);
     final dateStr = fmt.format(m.date);
     final timeStr = timeFmt.format(m.date);
     final secs = m.durationSecondsEffective;
@@ -1418,9 +1474,9 @@ class _ProfileRecentMatchCardState
             ],
             SizedBox(height: LayoutTokens.gr1),
             Text(
-              '$structureLine · $dateStr · $timeStr',
+              '$structureLine\n$dateStr · $timeStr',
               style: overlayMetaStyle,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: LayoutTokens.gr3),

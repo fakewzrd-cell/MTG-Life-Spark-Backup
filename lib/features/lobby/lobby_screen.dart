@@ -426,9 +426,9 @@ class _QrHeader extends StatelessWidget {
                   l10n.hostPlayersScanQr(playerCount, maxPlayers),
                   style: TextStyle(
                     color: colors.textSecondary,
-                    fontSize: compact ? FontTokens.caption : FontTokens.hudSm,
+                    fontWeight: FontWeight.w600,
+                    fontSize: compact ? FontTokens.sm : FontTokens.body,
                   ),
-                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -803,17 +803,24 @@ class _ConfigSection extends ConsumerWidget {
             ),
           ),
           SizedBox(height: LayoutTokens.gr2),
-          // Gameplay settings
-          Text(
-            l10n.hostGameplay,
-            style: TextStyle(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: FontTokens.hudSm,
+          ExpansionTile(
+            initiallyExpanded:
+                config.teamsEnabled ||
+                config.planechaseEnabled ||
+                config.archenemyEnabled ||
+                config.bountyEnabled ||
+                config.phasesEnabled ||
+                config.trackTurnDuration,
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            leading: Icon(Icons.tune_rounded, color: colors.primaryAccent),
+            title: Text(
+              l10n.hostGameplay,
+              style: TypographyTokens.sectionTitle(colors.textPrimary),
             ),
+            children: [_GameplayToggles(config: config, notifier: notifier)],
           ),
-          SizedBox(height: LayoutTokens.gr2),
-          _GameplayToggles(config: config, notifier: notifier),
         ],
       ),
     );

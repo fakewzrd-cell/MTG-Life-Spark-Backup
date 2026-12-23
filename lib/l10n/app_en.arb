@@ -670,6 +670,7 @@
   "profileChangePicture": "Change profile picture",
   "profileStatRecord": "Record",
   "profileStatSparks": "Sparks",
+  "profilePlayedLabel": "Played",
   "profileStatGames": "Games",
   "profileEmptyRecentGames": "Play your first game to unlock stats and history.",
   "profileEmptyDeckPerf": "Add a deck to track commander performance here.",

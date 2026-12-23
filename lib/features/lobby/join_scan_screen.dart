@@ -527,38 +527,49 @@ class _PermissionDeniedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(LayoutTokens.gr5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.camera_alt_outlined,
-              size: 64,
-              color: colors.textSecondary,
+    return SafeArea(
+      top: false,
+      minimum: EdgeInsets.only(
+        bottom:
+            ShellDockScope.isPresent(context)
+                ? LayoutTokens.shellDockInset(context)
+                : 0,
+      ),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(LayoutTokens.gr5),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.camera_alt_outlined,
+                  size: 64,
+                  color: colors.textSecondary,
+                ),
+                SizedBox(height: LayoutTokens.gr4),
+                Text(
+                  l10n.joinCameraDeniedBody,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.textSecondary,
+                    fontSize: FontTokens.body,
+                  ),
+                ),
+                SizedBox(height: LayoutTokens.gr4),
+                UiButton(
+                  label: l10n.commonTryAgain,
+                  onPressed: () => unawaited(onRetry()),
+                ),
+                SizedBox(height: LayoutTokens.gr2),
+                UiButton(
+                  label: l10n.joinOpenSettings,
+                  variant: UiButtonVariant.secondary,
+                  onPressed: () => unawaited(openAppSettings()),
+                ),
+              ],
             ),
-            SizedBox(height: LayoutTokens.gr4),
-            Text(
-              l10n.joinCameraDeniedBody,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.textSecondary,
-                fontSize: FontTokens.body,
-              ),
-            ),
-            SizedBox(height: LayoutTokens.gr4),
-            UiButton(
-              label: l10n.commonTryAgain,
-              onPressed: () => unawaited(onRetry()),
-            ),
-            SizedBox(height: LayoutTokens.gr2),
-            UiButton(
-              label: l10n.joinOpenSettings,
-              variant: UiButtonVariant.secondary,
-              onPressed: () => unawaited(openAppSettings()),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -574,20 +585,31 @@ class _ConnectingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircularProgressIndicator(color: colors.primaryAccent),
-          SizedBox(height: LayoutTokens.gr4 + LayoutTokens.gr0),
-          Text(
-            l10n.joinConnecting,
-            style: TextStyle(
-              color: colors.textSecondary,
-              fontSize: FontTokens.bodyLg,
-            ),
+    return SafeArea(
+      top: false,
+      minimum: EdgeInsets.only(
+        bottom:
+            ShellDockScope.isPresent(context)
+                ? LayoutTokens.shellDockInset(context)
+                : 0,
+      ),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: colors.primaryAccent),
+              SizedBox(height: LayoutTokens.gr4 + LayoutTokens.gr0),
+              Text(
+                l10n.joinConnecting,
+                style: TextStyle(
+                  color: colors.textSecondary,
+                  fontSize: FontTokens.bodyLg,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -1425,6 +1425,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileStatSparks => 'Sparks';
 
   @override
+  String get profilePlayedLabel => 'Played';
+
+  @override
   String get profileStatGames => 'Games';
 
   @override

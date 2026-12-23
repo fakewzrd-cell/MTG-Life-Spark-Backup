@@ -775,12 +775,12 @@ class OrbitActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProv
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(36), dp(32), dp(36), dp(36))
+            setPadding(dp(22), dp(40), dp(22), dp(40))
         }
         val table = button(R.string.table, 11f, GOLD).apply {
             setOnClickListener { enterCompanion() }
         }
-        body.addView(table, LinearLayout.LayoutParams(dp(72), dp(30)).apply {
+        body.addView(table, LinearLayout.LayoutParams(dp(88), dp(48)).apply {
             bottomMargin = dp(8)
         })
         body.addView(stepper(R.string.players, setupPlayers.toString(), {
@@ -813,7 +813,7 @@ class OrbitActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProv
                 }
             }
         }
-        body.addView(start, LinearLayout.LayoutParams(dp(84), dp(32)).apply {
+        body.addView(start, LinearLayout.LayoutParams(dp(100), dp(48)).apply {
             topMargin = dp(8)
         })
         val scroll = ScrollView(this).apply {
@@ -1168,7 +1168,7 @@ class OrbitActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProv
                 action.setPadding(dp(10), 0, dp(10), 0)
                 footer.addView(
                     action,
-                    LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply {
+                    LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply {
                         marginStart = dp(4)
                         marginEnd = dp(4)
                     },
@@ -1609,7 +1609,7 @@ class OrbitActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProv
             setPadding(0, dp(4), 0, dp(4))
         }
         row.addView(button(R.string.minus, 16f, CORAL).apply { setOnClickListener { minus() } },
-            LinearLayout.LayoutParams(dp(32), dp(32)))
+            LinearLayout.LayoutParams(dp(48), dp(48)))
         val mid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -1623,9 +1623,9 @@ class OrbitActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProv
             typeface = Typeface.DEFAULT_BOLD
             includeFontPadding = false
         })
-        row.addView(mid, LinearLayout.LayoutParams(dp(64), WRAP_CONTENT))
+        row.addView(mid, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         row.addView(button(R.string.plus, 16f, MINT).apply { setOnClickListener { plus() } },
-            LinearLayout.LayoutParams(dp(32), dp(32)))
+            LinearLayout.LayoutParams(dp(48), dp(48)))
         return row
     }
 

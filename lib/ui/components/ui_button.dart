@@ -44,6 +44,13 @@ class UiButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _PressFeedback(
+      enabled: enabled && !loading && onPressed != null,
+      child: _button(context),
+    );
+  }
+
+  Widget _button(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final effectiveOnPressed = enabled && !loading ? onPressed : null;
     final labelStyle = TextStyle(
@@ -75,7 +82,10 @@ class UiButton extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: colors.primaryAccent,
             foregroundColor: colors.onAccent,
-            disabledBackgroundColor: colors.surface,
+            disabledBackgroundColor: Color.alphaBlend(
+              colors.textMuted.withValues(alpha: 0.14),
+              colors.surface,
+            ),
             disabledForegroundColor: colors.textMuted,
             elevation: 0,
             shadowColor: Colors.transparent,
@@ -133,6 +143,38 @@ class UiButton extends StatelessWidget {
           padding: buttonPadding,
           textStyle: labelStyle,
         ),
+      ),
+    );
+  }
+}
+
+/// Keep the Material button's semantics and gestures, scaling only its paint.
+class _PressFeedback extends StatefulWidget {
+  const _PressFeedback({required this.child, required this.enabled});
+  final Widget child;
+  final bool enabled;
+  @override
+  State<_PressFeedback> createState() => _PressFeedbackState();
+}
+
+class _PressFeedbackState extends State<_PressFeedback> {
+  bool pressed = false;
+  void update(bool value) {
+    if (mounted && pressed != value) setState(() => pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Listener(
+      onPointerDown: (_) => update(true),
+      onPointerUp: (_) => update(false),
+      onPointerCancel: (_) => update(false),
+      child: AnimatedScale(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 120),
+        scale: pressed && widget.enabled && !reduce ? .98 : 1,
+        curve: Curves.easeOut,
+        child: widget.child,
       ),
     );
   }

@@ -81,8 +81,9 @@ Color commanderDamageColor(AppColorTokens colors, int damage) {
   final ko = GameConstants.commanderDamageKo;
   if (damage >= ko) return colors.error;
   if (damage >= ko - 3) return colors.warning;
-  if (damage >= 10)
+  if (damage >= 10) {
     return colors.emphasis.withValues(alpha: OpacityTokens.nearOpaque);
+  }
   return colors.textPrimary;
 }
 
@@ -745,7 +746,6 @@ class _DamageTrack extends StatelessWidget {
     final ko = GameConstants.commanderDamageKo;
     final color = commanderDamageColor(colors, damage);
     final progress = (damage / ko).clamp(0.0, 1.0);
-    final title = showTakenOfKo ? '$label · $damage / $ko' : label;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -754,8 +754,8 @@ class _DamageTrack extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                title,
-                maxLines: 1,
+                label,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: colors.textSecondary,
@@ -764,6 +764,14 @@ class _DamageTrack extends StatelessWidget {
                 ),
               ),
             ),
+            if (showTakenOfKo)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(
+                  '$damage / $ko',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                ),
+              ),
             if (damage >= ko)
               Tooltip(
                 message: l10n.cmdDmgLethalTooltip,

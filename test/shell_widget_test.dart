@@ -244,6 +244,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('library-format-filter')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-format-filter')));
     await tester.pumpAndSettle();
     expect(find.text('Search formats…'), findsOneWidget);
@@ -297,6 +300,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('library-format-filter')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-filters')));
+    await tester.pumpAndSettle();
     expect(find.text('Format'), findsOneWidget);
     expect(find.text('Style'), findsOneWidget);
     expect(find.text('Bracket'), findsOneWidget);
@@ -364,6 +370,9 @@ void main() {
     expect(find.text('Big Mana'), findsOneWidget);
     expect(find.text('Counterspell'), findsOneWidget);
 
+    expect(find.byKey(const ValueKey('library-format-filter')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-style-filter')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('deck-style-battlecruiser')));
@@ -422,6 +431,9 @@ void main() {
     expect(find.text('Daredevil'), findsOneWidget);
     expect(find.text('Cloud'), findsOneWidget);
 
+    expect(find.byKey(const ValueKey('library-format-filter')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-bracket-filter')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('deck-bracket-3')));
@@ -471,6 +483,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('library-format-filter')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-bracket-filter')));
     await tester.pumpAndSettle();
 
@@ -524,6 +539,9 @@ void main() {
 
     expect(find.text('Counterspell'), findsOneWidget);
 
+    expect(find.byKey(const ValueKey('library-format-filter')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-style-filter')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('deck-style-battlecruiser')));

@@ -1070,6 +1070,7 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                     final commanderEnabled = table.commanderDamageEnabled;
                     return OneViewMenuDialog(
                       expandBody: true,
+                      maxHeight: 560,
                       maxWidth: 560,
                       titleWidget: Text(
                         live.displayName,
@@ -2032,15 +2033,29 @@ class _SeatCounterRow extends StatelessWidget {
         const SizedBox(width: LayoutTokens.gr1),
         SizedBox(
           width: 48,
-          child: Text(
-            '$value',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.barlowCondensed(
-              color: lethal ? colors.error : colors.textPrimary,
-              fontSize: 32,
-              fontWeight: FontWeight.w600,
-              height: 1,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(value),
+            tween: Tween(begin: 0.93, end: 1.0),
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : MotionTokens.fast,
+            builder:
+                (_, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$value',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.barlowCondensed(
+                  color: lethal ? colors.error : colors.textPrimary,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w600,
+                  height: 1,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
           ),
         ),

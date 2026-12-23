@@ -310,11 +310,12 @@ Future<T?> showGameBottomSheet<T>({
   required WidgetBuilder builder,
   bool isScrollControlled = true,
   bool showDragHandle = false,
+  bool reserveDock = true,
   bool enableDrag = true,
   Color? backgroundColor,
 }) {
   final sheetColor = backgroundColor ?? context.gameColors.surface;
-  final shellDock = shellDockPaddingForSheet(context);
+  final shellDock = reserveDock ? shellDockPaddingForSheet(context) : 0.0;
   return showModalBottomSheet<T>(
     context: context,
     // Root navigator so the floating [MainShell] bottom nav cannot paint over
@@ -324,12 +325,15 @@ Future<T?> showGameBottomSheet<T>({
     isScrollControlled: isScrollControlled,
     showDragHandle: showDragHandle,
     enableDrag: enableDrag,
-    sheetAnimationStyle: AnimationStyle(
-      duration: MotionTokens.slow,
-      reverseDuration: MotionTokens.standard,
-      curve: MotionTokens.easeOut,
-      reverseCurve: MotionTokens.exit,
-    ),
+    sheetAnimationStyle:
+        MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : AnimationStyle(
+              duration: MotionTokens.slow,
+              reverseDuration: MotionTokens.standard,
+              curve: MotionTokens.easeOut,
+              reverseCurve: MotionTokens.exit,
+            ),
     shape: const RoundedRectangleBorder(
       borderRadius: RadiusTokens.radiusSheetTop,
     ),
@@ -612,6 +616,7 @@ class GameMenuDialog extends StatelessWidget {
     this.maxWidth,
     this.expandBody = false,
     this.headerLeadingInset,
+    this.maxHeight,
   }) : assert(title != null || titleWidget != null);
 
   final String? title;
@@ -626,6 +631,7 @@ class GameMenuDialog extends StatelessWidget {
 
   /// Optional alignment override for flows with unindented menu actions.
   final double? headerLeadingInset;
+  final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -651,7 +657,10 @@ class GameMenuDialog extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = math.min(boardW, constraints.maxWidth);
-          final height = math.min(maxH, constraints.maxHeight);
+          final height = math.min(
+            maxHeight ?? maxH,
+            math.min(maxH, constraints.maxHeight),
+          );
           final body =
               expandBody
                   ? Expanded(child: Padding(padding: bodyPad, child: child))

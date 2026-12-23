@@ -237,6 +237,12 @@ class OneViewSetupScreen extends ConsumerWidget {
                           clipBehavior: Clip.antiAlias,
                           child: ExpansionTile(
                             key: const PageStorageKey('one-view-gameplay'),
+                            expansionAnimationStyle:
+                                MediaQuery.disableAnimationsOf(context)
+                                    ? AnimationStyle.noAnimation
+                                    : null,
+                            iconColor: colors.primaryAccent,
+                            collapsedIconColor: colors.primaryAccent,
                             shape: const Border(),
                             collapsedShape: const Border(),
                             leading: Icon(

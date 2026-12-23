@@ -2,6 +2,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter/material.dart';
 
 import '../../ui/theme/app_color_tokens.dart';
+import '../../ui/components/ui_app_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -68,14 +69,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             : _settings.localeCode;
     return Scaffold(
       backgroundColor: colors.backgroundPrimary,
+      appBar: UiAppBar(title: l10n.settingsTitle),
       body: ListView(
-        padding: LayoutTokens.shellListPadding(
-          context,
-          top: MediaQuery.paddingOf(context).top + LayoutTokens.gr4,
-        ),
+        padding: LayoutTokens.shellListPadding(context, top: LayoutTokens.gr2),
         children: [
           _SectionHeader(l10n.settingsSectionGameplay),
           _SettingTile(
+            icon: Icons.category_outlined,
             title: l10n.settingsDefaultFormat,
             subtitle: l10n.settingsDefaultFormatSubtitle(
               _settings.defaultFormat,
@@ -94,6 +94,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.favorite_border_rounded,
             title: l10n.settingsDefaultStartingLife,
             subtitle: l10n.settingsDefaultStartingLifeSubtitle(
               _settings.defaultStartingLife,
@@ -167,6 +168,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           SizedBox(height: LayoutTokens.shellSectionGap),
           _SectionHeader(l10n.settingsSectionFeel),
           _SwitchTile(
+            icon: Icons.vibration_rounded,
             title: l10n.settingsHapticFeedback,
             subtitle: l10n.settingsHapticFeedbackSubtitle,
             value: _settings.hapticEnabled,
@@ -177,6 +179,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const _SettingsDivider(),
           _SwitchTile(
+            icon: Icons.undo_rounded,
             title: l10n.settingsShakeToUndo,
             subtitle: l10n.settingsShakeToUndoSubtitle,
             value: _settings.shakeToUndoEnabled,
@@ -188,6 +191,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           SizedBox(height: LayoutTokens.shellSectionGap),
           _SectionHeader(l10n.settingsSectionData),
           _SwitchTile(
+            icon: Icons.image_outlined,
             title: l10n.settingsCacheCommanderImages,
             subtitle: l10n.settingsCacheCommanderImagesSubtitle,
             value: _settings.scryfallCacheEnabled,
@@ -198,6 +202,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.cleaning_services_outlined,
             title: l10n.settingsClearImageCache,
             subtitle: l10n.settingsClearImageCacheSubtitle,
             onTap: _clearCache,
@@ -205,12 +210,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.backup_outlined,
             title: l10n.settingsSaveBackup,
             subtitle: l10n.settingsSaveBackupSubtitle,
             onTap: _exportBackup,
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.restore_rounded,
             title: l10n.settingsRestoreBackup,
             subtitle: l10n.settingsRestoreBackupSubtitle,
             onTap: _restoreBackup,
@@ -218,18 +225,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           SizedBox(height: LayoutTokens.shellSectionGap),
           _SectionHeader(l10n.settingsSectionHelp),
           _SettingTile(
+            icon: Icons.info_outline_rounded,
             title: l10n.settingsAbout,
             subtitle: l10n.settingsAboutSubtitle,
             onTap: () => context.push(AppRoutes.about),
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.chat_bubble_outline_rounded,
             title: l10n.settingsFeedback,
             subtitle: l10n.settingsFeedbackSubtitle,
             onTap: () => context.push(AppRoutes.feedback),
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.bug_report_outlined,
             title: l10n.settingsReportBug,
             subtitle: l10n.settingsReportBugSubtitle(kLifeSparkHelpEmail),
             onTap:
@@ -240,12 +250,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.menu_book_outlined,
             title: l10n.settingsViewHubGuide,
             subtitle: l10n.settingsViewHubGuideSubtitle,
             onTap: () => showHubGuideSheet(context),
           ),
           const _SettingsDivider(),
           _SettingTile(
+            icon: Icons.school_outlined,
             title: l10n.settingsViewTutorialAgain,
             subtitle: l10n.settingsViewTutorialAgainSubtitle,
             onTap: () {
@@ -559,7 +571,15 @@ class _ColorSwatchButton extends StatelessWidget {
           borderRadius: RadiusTokens.radiusXl,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: palette.previewBackground,
+              gradient: LinearGradient(
+                colors: [
+                  palette.lightBackgroundPrimary,
+                  palette.lightBackgroundPrimary,
+                  palette.previewBackground,
+                  palette.previewBackground,
+                ],
+                stops: const [0, .5, .5, 1],
+              ),
               borderRadius: RadiusTokens.radiusXl,
               border: Border.all(
                 color: selected ? palette.previewAccent : Colors.transparent,
@@ -574,6 +594,20 @@ class _ColorSwatchButton extends StatelessWidget {
                   color: palette.previewAccent,
                   shape: BoxShape.circle,
                 ),
+                child:
+                    selected
+                        ? Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color:
+                              ThemeData.estimateBrightnessForColor(
+                                        palette.previewAccent,
+                                      ) ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black,
+                        )
+                        : null,
               ),
             ),
           ),
@@ -615,12 +649,7 @@ class _SwitchTile extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(
-        subtitle,
-        style: Theme.of(context).textTheme.bodyMedium,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-      ),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
       value: value,
       onChanged: onChanged,
       contentPadding: EdgeInsets.symmetric(
@@ -667,12 +696,7 @@ class _SettingTile extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(
-        subtitle,
-        style: Theme.of(context).textTheme.bodyMedium,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-      ),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
       trailing: Icon(Icons.chevron_right_rounded, color: color),
       onTap: onTap,
       contentPadding: EdgeInsets.symmetric(

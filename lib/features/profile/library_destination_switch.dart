@@ -40,7 +40,7 @@ class LibraryDestinationSwitch extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(
-                child: _LibrarySegment(
+                child: LibrarySegment(
                   label: l10n.decksTitle,
                   selected: selected == LibraryDestination.decks,
                   colors: colors,
@@ -51,7 +51,7 @@ class LibraryDestinationSwitch extends ConsumerWidget {
                 ),
               ),
               Expanded(
-                child: _LibrarySegment(
+                child: LibrarySegment(
                   label: l10n.collectionTitle,
                   selected: selected == LibraryDestination.collection,
                   colors: colors,
@@ -69,8 +69,9 @@ class LibraryDestinationSwitch extends ConsumerWidget {
   }
 }
 
-class _LibrarySegment extends StatelessWidget {
-  const _LibrarySegment({
+class LibrarySegment extends StatelessWidget {
+  const LibrarySegment({
+    super.key,
     required this.label,
     required this.selected,
     required this.colors,
@@ -85,21 +86,34 @@ class _LibrarySegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(RadiusTokens.pill);
-    return Material(
-      color: selected ? colors.primaryAccent : Colors.transparent,
-      borderRadius: radius,
-      child: InkWell(
-        onTap: onTap,
+    return AnimatedContainer(
+      duration:
+          MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
+
+      decoration: BoxDecoration(
         borderRadius: radius,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? Colors.white : colors.textPrimary,
-              fontSize: FontTokens.body,
-              fontWeight: FontWeight.w700,
+        color: selected ? colors.primaryAccent : Colors.transparent,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            alignment: Alignment.center,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: selected ? colors.onAccent : colors.textPrimary,
+                fontSize: FontTokens.body,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),

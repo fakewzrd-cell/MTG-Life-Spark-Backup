@@ -20,6 +20,7 @@ Future<NewDeckSheetResult?> showNewDeckSheet(BuildContext context) {
   return showGameBottomSheet<NewDeckSheetResult>(
     context: context,
     isScrollControlled: true,
+    reserveDock: false,
     builder: (ctx) => const _NewDeckSheet(),
   );
 }

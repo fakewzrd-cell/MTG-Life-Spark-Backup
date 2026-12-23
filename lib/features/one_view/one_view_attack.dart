@@ -441,7 +441,13 @@ class _OneViewAttackOverlayState extends ConsumerState<OneViewAttackOverlay>
                                   }
                                 },
                               ),
-                              TextButton(
+                              FilledButton.tonal(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(56, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                ),
                                 onPressed: _close,
                                 child: Text(l10n.oneViewDone),
                               ),

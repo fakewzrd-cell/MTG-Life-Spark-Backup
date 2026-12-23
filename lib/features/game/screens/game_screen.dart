@@ -519,7 +519,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                       style: TextButton.styleFrom(
                                         foregroundColor: colors.textPrimary,
                                         padding: EdgeInsets.zero,
-                                        minimumSize: Size.zero,
+                                        minimumSize: const Size(48, 48),
                                         tapTargetSize:
                                             MaterialTapTargetSize.shrinkWrap,
                                       ),

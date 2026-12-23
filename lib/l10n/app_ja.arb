@@ -262,6 +262,7 @@
   "profileChangePicture": "プロフィール画像を変更",
   "profileStatRecord": "戦績",
   "profileStatSparks": "Sparks",
+  "profilePlayedLabel": "参加試合",
   "profileStatGames": "試合",
   "profileEmptyRecentGames": "最初のゲームをプレイして統計と履歴を解除。",
   "profileEmptyDeckPerf": "デッキを追加して統率者の成績を追跡。",

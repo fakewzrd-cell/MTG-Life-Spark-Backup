@@ -20,7 +20,6 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/utils/deck_style_l10n.dart';
 import '../../shared/widgets/deck_shuffle_overlay.dart';
 import '../../shared/widgets/mana_cost_pips.dart';
-import '../../ui/components/frosted_icon_button.dart';
 import '../../ui/components/ui_app_bar.dart';
 import '../../ui/components/ui_button.dart';
 import '../../ui/components/ui_snack_bar.dart';
@@ -52,7 +51,7 @@ class _DeckAlbumScreenState extends ConsumerState<DeckAlbumScreen> {
   Map<String, ScryfallCard> _cards = const {};
   var _loadingCards = false;
   var _missing = false;
-  var _showTitle = false;
+
   var _showStats = false;
   final _sideboardKey = GlobalKey();
   BracketAssessment? _bracket;
@@ -741,50 +740,17 @@ class _DeckAlbumScreenState extends ConsumerState<DeckAlbumScreen> {
     final colors = AppColorTokens.of(context);
     final deck = _deck;
 
-    final coverBleeds = deck != null && !_showTitle;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      extendBodyBehindAppBar: deck != null,
       appBar: UiAppBar(
-        backgroundColor: coverBleeds ? Colors.transparent : null,
-        automaticallyImplyLeading: !coverBleeds,
-        leading:
-            coverBleeds
-                ? Center(
-                  child: FrostedIconButton(
-                    icon: Icons.arrow_back_rounded,
-                    tooltip:
-                        MaterialLocalizations.of(context).backButtonTooltip,
-                    onPressed: () {
-                      if (context.canPop()) context.pop();
-                    },
-                  ),
-                )
-                : null,
-        title:
-            deck == null
-                ? l10n.deckAlbumTitle
-                : _showTitle
-                ? deck.displayName
-                : null,
+        title: deck?.displayName ?? l10n.deckAlbumTitle,
         actions: [
           if (deck != null)
-            coverBleeds
-                ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: FrostedIconButton(
-                      icon: Icons.more_horiz,
-                      tooltip: l10n.deckAlbumOptions,
-                      onPressed: _openOptions,
-                    ),
-                  ),
-                )
-                : IconButton(
-                  tooltip: l10n.deckAlbumOptions,
-                  onPressed: _openOptions,
-                  icon: const Icon(Icons.more_horiz),
-                ),
+            IconButton(
+              icon: const Icon(Icons.more_horiz),
+              tooltip: l10n.deckAlbumOptions,
+              onPressed: _openOptions,
+            ),
         ],
       ),
       body:
@@ -806,17 +772,18 @@ class _DeckAlbumScreenState extends ConsumerState<DeckAlbumScreen> {
               ? const Center(child: CircularProgressIndicator())
               : Stack(
                 children: [
-                  NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      if (notification.metrics.axis != Axis.vertical) {
-                        return false;
-                      }
-                      final show = notification.metrics.pixels > 96;
-                      if (show != _showTitle) {
-                        setState(() => _showTitle = show);
-                      }
-                      return false;
-                    },
+                  TweenAnimationBuilder<double>(
+                    duration:
+                        MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 200),
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    curve: Curves.easeOut,
+                    builder:
+                        (_, t, child) => Transform.translate(
+                          offset: Offset(0, 6 * (1 - t)),
+                          child: Opacity(opacity: t, child: child),
+                        ),
                     child: _AlbumBody(
                       deck: deck,
                       entries: _visibleEntries(deck, _entries),
@@ -1047,167 +1014,195 @@ class _AlbumBody extends StatelessWidget {
             .where((entry) => entry.deckBoard == DeckBoard.sideboard)
             .toList();
     final reserveAction = !showStats && deckRoom(deck, entries) > 0;
-    return ListView(
-      padding: EdgeInsets.only(
-        bottom:
-            reserveAction
-                ? BlurredBottomAction.height(context, aboveShellDock: true)
-                : LayoutTokens.shellBottomInset(context),
-      ),
-      children: [
-        _DeckAlbumHeader(
-          deck: deck,
-          themeTags: meta?.themeTags ?? const [],
-          bracket: bracket,
-          onBracketTap: onPickBracket,
-          onCommanderTap: onEditFace,
-          loadingFaces: loadingCards,
-          commanderFaceUrl: _faceUrl(cards[_key(deck.commanderName)]),
-          partnerFaceUrl:
-              deck.partnerCommanderName == null
-                  ? null
-                  : _faceUrl(cards[_key(deck.partnerCommanderName!)]),
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: _DeckAlbumHeader(
+            deck: deck,
+            themeTags: meta?.themeTags ?? const [],
+            bracket: bracket,
+            onBracketTap: onPickBracket,
+            onCommanderTap: onEditFace,
+            loadingFaces: loadingCards,
+            commanderFaceUrl: _faceUrl(cards[_key(deck.commanderName)]),
+            partnerFaceUrl:
+                deck.partnerCommanderName == null
+                    ? null
+                    : _faceUrl(cards[_key(deck.partnerCommanderName!)]),
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: LayoutTokens.gr4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        DeckPageHeader(showStats: showStats, onChanged: onShowStats),
+        SliverPadding(
+          padding: EdgeInsets.only(
+            bottom:
+                reserveAction
+                    ? BlurredBottomAction.height(context, aboveShellDock: true)
+                    : LayoutTokens.shellBottomInset(context),
+          ),
+          sliver: SliverList.list(
             children: [
-              SizedBox(height: LayoutTokens.gr3),
-              DeckAlbumPageSwitch(showStats: showStats, onChanged: onShowStats),
-              if (showStats)
-                _DeckSizeLine(
-                  deck: deck,
-                  entries: entries,
-                  onSideboard: deck.isCommanderDeck ? null : onRevealSideboard,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: LayoutTokens.gr4,
                 ),
-              if (showStats)
-                DeckStatsView(deck: deck, entries: entries, cards: cards)
-              else if (deck.isCommanderDeck)
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (showStats)
+                      _DeckSizeLine(
+                        deck: deck,
+                        entries: entries,
+                        onSideboard:
+                            deck.isCommanderDeck ? null : onRevealSideboard,
+                      ),
+                    if (showStats)
+                      DeckStatsView(deck: deck, entries: entries, cards: cards)
+                    else if (deck.isCommanderDeck)
+                      Padding(
+                        padding: const EdgeInsets.only(top: LayoutTokens.gr2),
+                        child: _BracketCauses(assessment: bracket),
+                      ),
+                  ],
+                ),
+              ),
+              if (!showStats && deck.isCommanderDeck && fits.isNotEmpty) ...[
+                SizedBox(height: LayoutTokens.gr2),
+                _FitsRow(
+                  fits: fits,
+                  imageFor: (name) => _faceUrl(cards[_key(name)]),
+                  onOpen: onOpenFit,
+                ),
+              ],
+              if (!showStats)
                 Padding(
-                  padding: const EdgeInsets.only(top: LayoutTokens.gr2),
-                  child: _BracketCauses(assessment: bracket),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LayoutTokens.gr4,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (entries.isEmpty) ...[
+                        _DeckSizeLine(
+                          deck: deck,
+                          entries: entries,
+                          onSideboard:
+                              deck.isCommanderDeck ? null : onRevealSideboard,
+                        ),
+                        SizedBox(height: LayoutTokens.gr3),
+                        Text(
+                          l10n.deckAlbumEmpty,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: FontTokens.body,
+                          ),
+                        ),
+                        if (!deck.isCommanderDeck)
+                          KeyedSubtree(
+                            key: sideboardKey,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                top: LayoutTokens.gr5,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    '${l10n.deckAlbumSideboard} 0/${formatSideboardSize(deck.gameFormat)}',
+                                    style: TextStyle(
+                                      color: colors.textPrimary,
+                                      fontSize: FontTokens.title,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  SizedBox(height: LayoutTokens.gr1),
+                                  Text(
+                                    l10n.deckAlbumSideboardEmpty,
+                                    style: TextStyle(
+                                      color: colors.textMuted,
+                                      fontSize: FontTokens.body,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ] else ...[
+                        SizedBox(height: LayoutTokens.gr2),
+                        AlbumCardBrowser(
+                          listing: listing,
+                          onListing: onListing,
+                          aboveSections: _DeckSizeLine(
+                            deck: deck,
+                            entries: entries,
+                            onSideboard:
+                                deck.isCommanderDeck ? null : onRevealSideboard,
+                          ),
+                          sideboardMax:
+                              deck.isCommanderDeck
+                                  ? null
+                                  : formatSideboardSize(deck.gameFormat),
+                          showEmptySideboard: !deck.isCommanderDeck,
+                          sideboardKey: sideboardKey,
+                          faceTitle:
+                              deck.isCommanderDeck
+                                  ? l10n.commanderSelectLabelCommander
+                                  : l10n.deckAlbumFaceCover,
+                          faceCards: _faceSlotCards(context, deck, cards),
+                          cards: [
+                            for (final entry in main)
+                              _albumCard(
+                                context,
+                                deck,
+                                entries,
+                                cards,
+                                meta,
+                                entry,
+                              ),
+                          ],
+                          onCount: (card, delta) {
+                            if (card.isFaceSlot) {
+                              if (card.isBlank || delta > 0) {
+                                onEditFace();
+                                return;
+                              }
+                              if (delta < 0) onClearFace();
+                              return;
+                            }
+                            onCount(card.name, delta, sideboard: false);
+                          },
+                          onSideCount:
+                              (card, delta) =>
+                                  onCount(card.name, delta, sideboard: true),
+                          onMoveToSideboard:
+                              deck.isCommanderDeck
+                                  ? null
+                                  : (card) =>
+                                      onMoveCopy(card.name, toSideboard: true),
+                          onMoveToMain:
+                              deck.isCommanderDeck
+                                  ? null
+                                  : (card) =>
+                                      onMoveCopy(card.name, toSideboard: false),
+                          sideboard: [
+                            for (final entry in side)
+                              _albumCard(
+                                context,
+                                deck,
+                                entries,
+                                cards,
+                                meta,
+                                entry,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
             ],
           ),
         ),
-        if (!showStats && deck.isCommanderDeck && fits.isNotEmpty) ...[
-          SizedBox(height: LayoutTokens.gr2),
-          _FitsRow(
-            fits: fits,
-            imageFor: (name) => _faceUrl(cards[_key(name)]),
-            onOpen: onOpenFit,
-          ),
-        ],
-        if (!showStats)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: LayoutTokens.gr4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (entries.isEmpty) ...[
-                  _DeckSizeLine(
-                    deck: deck,
-                    entries: entries,
-                    onSideboard:
-                        deck.isCommanderDeck ? null : onRevealSideboard,
-                  ),
-                  SizedBox(height: LayoutTokens.gr3),
-                  Text(
-                    l10n.deckAlbumEmpty,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: colors.textSecondary,
-                      fontSize: FontTokens.body,
-                    ),
-                  ),
-                  if (!deck.isCommanderDeck)
-                    KeyedSubtree(
-                      key: sideboardKey,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: LayoutTokens.gr5),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              '${l10n.deckAlbumSideboard} 0/${formatSideboardSize(deck.gameFormat)}',
-                              style: TextStyle(
-                                color: colors.textPrimary,
-                                fontSize: FontTokens.title,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: LayoutTokens.gr1),
-                            Text(
-                              l10n.deckAlbumSideboardEmpty,
-                              style: TextStyle(
-                                color: colors.textMuted,
-                                fontSize: FontTokens.body,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ] else ...[
-                  SizedBox(height: LayoutTokens.gr2),
-                  AlbumCardBrowser(
-                    listing: listing,
-                    onListing: onListing,
-                    aboveSections: _DeckSizeLine(
-                      deck: deck,
-                      entries: entries,
-                      onSideboard:
-                          deck.isCommanderDeck ? null : onRevealSideboard,
-                    ),
-                    sideboardMax:
-                        deck.isCommanderDeck
-                            ? null
-                            : formatSideboardSize(deck.gameFormat),
-                    showEmptySideboard: !deck.isCommanderDeck,
-                    sideboardKey: sideboardKey,
-                    faceTitle:
-                        deck.isCommanderDeck
-                            ? l10n.commanderSelectLabelCommander
-                            : l10n.deckAlbumFaceCover,
-                    faceCards: _faceSlotCards(context, deck, cards),
-                    cards: [
-                      for (final entry in main)
-                        _albumCard(context, deck, entries, cards, meta, entry),
-                    ],
-                    onCount: (card, delta) {
-                      if (card.isFaceSlot) {
-                        if (card.isBlank || delta > 0) {
-                          onEditFace();
-                          return;
-                        }
-                        if (delta < 0) onClearFace();
-                        return;
-                      }
-                      onCount(card.name, delta, sideboard: false);
-                    },
-                    onSideCount:
-                        (card, delta) =>
-                            onCount(card.name, delta, sideboard: true),
-                    onMoveToSideboard:
-                        deck.isCommanderDeck
-                            ? null
-                            : (card) =>
-                                onMoveCopy(card.name, toSideboard: true),
-                    onMoveToMain:
-                        deck.isCommanderDeck
-                            ? null
-                            : (card) =>
-                                onMoveCopy(card.name, toSideboard: false),
-                    sideboard: [
-                      for (final entry in side)
-                        _albumCard(context, deck, entries, cards, meta, entry),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
       ],
     );
   }
@@ -1294,113 +1289,97 @@ class _DeckAlbumHeader extends StatelessWidget {
     final winRatio =
         deck.gamesPlayed == 0 ? '—' : '${(deck.winRate * 100).round()}%';
 
-    final topInset = MediaQuery.paddingOf(context).top + kToolbarHeight;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: topInset + 196,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _DeckCover(url: cover),
-              Positioned(
-                top: topInset + LayoutTokens.gr1,
-                right: LayoutTokens.gr4,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (deck.isCommanderDeck) ...[
+        Stack(
+          children: [
+            Positioned.fill(child: _DeckCover(url: cover)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (deck.isCommanderDeck) ...[
+                        _CoverStat(
+                          label: l10n.deckAlbumCardBracket,
+                          value: badge,
+                          onTap: onBracketTap,
+                        ),
+                        const SizedBox(width: LayoutTokens.gr1),
+                      ],
                       _CoverStat(
-                        label: l10n.deckAlbumCardBracket,
-                        value: badge,
-                        onTap: onBracketTap,
+                        label: l10n.deckTileWinRateAbbr,
+                        value: winRatio,
                       ),
                       const SizedBox(width: LayoutTokens.gr1),
+                      _CoverStat(
+                        label: l10n.profileStatGames,
+                        value: '${deck.gamesPlayed}',
+                      ),
                     ],
-                    _CoverStat(
-                      label: l10n.deckTileWinRateAbbr,
-                      value: winRatio,
-                    ),
-                    const SizedBox(width: LayoutTokens.gr1),
-                    _CoverStat(
-                      label: l10n.profileStatGames,
-                      value: '${deck.gamesPlayed}',
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                left: LayoutTokens.gr4,
-                right: LayoutTokens.gr4,
-                bottom: LayoutTokens.gr3,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _CommanderFaces(
-                      face: face,
-                      partner: deck.hasPartner ? partnerFace : null,
-                      onTap: onCommanderTap,
-                    ),
-                    SizedBox(width: LayoutTokens.gr3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            deck.displayName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontSize: FontTokens.headline,
-                              fontWeight: FontWeight.w800,
-                              height: 1.1,
-                            ),
-                          ),
-                          if (commander.isNotEmpty) ...[
-                            SizedBox(height: LayoutTokens.gr1),
-                            Text(
-                              commander,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colors.textSecondary,
-                                fontSize: FontTokens.body,
-                              ),
-                            ),
-                          ],
-                          SizedBox(height: LayoutTokens.gr1),
-                          Wrap(
-                            spacing: LayoutTokens.gr1,
-                            runSpacing: LayoutTokens.gr1,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _CommanderFaces(
+                        face: face,
+                        partner: deck.hasPartner ? partnerFace : null,
+                        onTap: onCommanderTap,
+                      ),
+                      SizedBox(width: LayoutTokens.gr3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (commander.isNotEmpty) ...[
+                              SizedBox(height: LayoutTokens.gr1),
                               Text(
-                                '${deck.gameFormat.displayName} · $style',
+                                commander,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: colors.textMuted,
-                                  fontSize: FontTokens.caption,
+                                  color: colors.textSecondary,
+                                  fontSize: FontTokens.body,
                                 ),
                               ),
-                              ManaCostPips(manaCost: mana, symbolHeight: 14),
                             ],
-                          ),
-                        ],
+                            SizedBox(height: LayoutTokens.gr1),
+                            Wrap(
+                              spacing: LayoutTokens.gr1,
+                              runSpacing: LayoutTokens.gr1,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  '${deck.gameFormat.displayName} · $style',
+                                  style: TextStyle(
+                                    color: colors.textMuted,
+                                    fontSize: FontTokens.caption,
+                                  ),
+                                ),
+                                ManaCostPips(manaCost: mana, symbolHeight: 14),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         if (deck.updatedAtMillis > 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(
               LayoutTokens.gr4,
-              LayoutTokens.gr2,
+              LayoutTokens.gr1,
               LayoutTokens.gr4,
               0,
             ),
@@ -1482,8 +1461,8 @@ class _DeckCover extends StatelessWidget {
                 colors: [
                   colors.backgroundPrimary.withValues(alpha: 0),
                   colors.backgroundPrimary.withValues(alpha: 0.08),
-                  colors.backgroundPrimary.withValues(alpha: 0.38),
-                  colors.backgroundPrimary.withValues(alpha: 0.72),
+                  colors.backgroundPrimary.withValues(alpha: 0.74),
+                  colors.backgroundPrimary.withValues(alpha: 0.9),
                   colors.backgroundPrimary.withValues(alpha: 0.94),
                   colors.backgroundPrimary,
                 ],
@@ -1516,20 +1495,20 @@ class _CommanderFaces extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasPartner = partner != null && partner!.isNotEmpty;
     final faces = SizedBox(
-      width: hasPartner ? 104 : 88,
-      height: 122,
+      width: hasPartner ? 86 : 68,
+      height: 94,
       child: Stack(
         children: [
           if (hasPartner)
             Positioned(
               left: 0,
               top: 14,
-              child: _DeckPortrait(url: partner, width: 72, height: 100),
+              child: _DeckPortrait(url: partner, width: 56, height: 78),
             ),
           Positioned(
             right: 0,
             top: 0,
-            child: _DeckPortrait(url: face, width: 88, height: 122),
+            child: _DeckPortrait(url: face, width: 68, height: 94),
           ),
         ],
       ),
@@ -1604,8 +1583,8 @@ class _CoverStat extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final circle = Container(
-      width: 58,
-      height: 58,
+      width: 62,
+      height: 62,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -1634,7 +1613,7 @@ class _CoverStat extends StatelessWidget {
               maxLines: 1,
               style: TextStyle(
                 color: colors.textMuted,
-                fontSize: 9,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 height: 1,
               ),

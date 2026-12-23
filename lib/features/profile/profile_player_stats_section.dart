@@ -263,7 +263,10 @@ class ProfilePlayerStatsSection extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, _) {
-        final cardHeight = profileCarouselCardHeight(context);
+        final cardHeight =
+            MediaQuery.textScalerOf(context).scale(1) > 1.15
+                ? profileCarouselCardHeight(context)
+                : 264.0;
         final cardWidth = kProfileCarouselCardWidth;
         final l10n = AppLocalizations.of(context);
 
