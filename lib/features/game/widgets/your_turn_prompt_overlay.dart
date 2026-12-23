@@ -28,55 +28,66 @@ class YourTurnPromptOverlay extends StatelessWidget {
           onTap: onDismiss,
           child: AnimatedOpacity(
             opacity: 1,
-            duration: MotionTokens.standard,
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : MotionTokens.standard,
             child: ColoredBox(
               color: colors.backgroundPrimary.withValues(
                 alpha: OpacityTokens.strong,
               ),
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: LayoutTokens.gr5),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.primaryAccent,
-                          borderRadius: RadiusTokens.radiusXl,
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: LayoutTokens.gr5,
-                            vertical: LayoutTokens.gr4,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                l10n.gameYourTurn,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: colors.onAccent,
-                                  fontSize: FontTokens.displayCommander,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.1,
-                                ),
-                              ),
-                              SizedBox(height: LayoutTokens.gr2),
-                              Text(
-                                l10n.gameYourTurnTapContinue,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: colors.onAccent.withValues(alpha: 0.9),
-                                  fontSize: FontTokens.body,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+              child: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: LayoutTokens.gr5,
                       ),
-                    ],
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.primaryAccent,
+                              borderRadius: RadiusTokens.radiusXl,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: LayoutTokens.gr5,
+                                vertical: LayoutTokens.gr4,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l10n.gameYourTurn,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: colors.onAccent,
+                                      fontSize: FontTokens.displayCommander,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                  SizedBox(height: LayoutTokens.gr2),
+                                  Text(
+                                    l10n.gameYourTurnTapContinue,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: colors.onAccent.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      fontSize: FontTokens.body,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

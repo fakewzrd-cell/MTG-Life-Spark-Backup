@@ -18,9 +18,11 @@ import 'library_destination_switch.dart';
 class DeckPageHeader extends StatelessWidget {
   const DeckPageHeader({
     super.key,
+    this.toolbarInset = 0,
     required this.showStats,
     required this.onChanged,
   });
+  final double toolbarInset;
   final bool showStats;
   final ValueChanged<bool> onChanged;
 
@@ -40,8 +42,10 @@ class DeckPageHeader extends StatelessWidget {
                 onChanged: (next) {
                   if (next == showStats) return;
                   final scroll = Scrollable.of(context).position;
-                  if (scroll.pixels > bounds.precedingScrollExtent) {
-                    scroll.jumpTo(bounds.precedingScrollExtent);
+                  final start = (bounds.precedingScrollExtent - toolbarInset)
+                      .clamp(scroll.minScrollExtent, scroll.maxScrollExtent);
+                  if (scroll.pixels > start) {
+                    scroll.jumpTo(start);
                   }
                   onChanged(next);
                 },

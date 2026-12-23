@@ -92,28 +92,30 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             loading: _sending,
             onPressed: _sendFeedback,
           ),
-          SizedBox(height: LayoutTokens.gr5),
-          Row(
-            children: [
-              Expanded(child: Divider(color: colors.borderSubtle)),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: LayoutTokens.gr2),
-                child: Text(
-                  l10n.feedbackOrDivider,
-                  style: Theme.of(context).textTheme.bodyMedium,
+          if (!typing) ...[
+            SizedBox(height: LayoutTokens.gr5),
+            Row(
+              children: [
+                Expanded(child: Divider(color: colors.borderSubtle)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: LayoutTokens.gr2),
+                  child: Text(
+                    l10n.feedbackOrDivider,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 ),
-              ),
-              Expanded(child: Divider(color: colors.borderSubtle)),
-            ],
-          ),
-          SizedBox(height: LayoutTokens.gr4),
-          UiButton(
-            key: const ValueKey('feedback-rate-play'),
-            label: l10n.feedbackRatePlayStore,
-            variant: UiButtonVariant.secondary,
-            icon: Icon(Icons.star_outline, size: 20),
-            onPressed: _openPlayStore,
-          ),
+                Expanded(child: Divider(color: colors.borderSubtle)),
+              ],
+            ),
+            SizedBox(height: LayoutTokens.gr4),
+            UiButton(
+              key: const ValueKey('feedback-rate-play'),
+              label: l10n.feedbackRatePlayStore,
+              variant: UiButtonVariant.secondary,
+              icon: Icon(Icons.star_outline, size: 20),
+              onPressed: _openPlayStore,
+            ),
+          ],
         ],
       ),
     );

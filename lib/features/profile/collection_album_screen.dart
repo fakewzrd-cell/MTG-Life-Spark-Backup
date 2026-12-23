@@ -194,7 +194,7 @@ class _CollectionAlbumViewState extends ConsumerState<CollectionAlbumView> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   LayoutTokens.gr4,
-                  LayoutTokens.gr2,
+                  LayoutTokens.gr1,
                   LayoutTokens.gr4,
                   0,
                 ),
@@ -220,7 +220,7 @@ class _CollectionAlbumViewState extends ConsumerState<CollectionAlbumView> {
                       ),
                       style: TextStyle(color: colors.textPrimary),
                     ),
-                    SizedBox(height: LayoutTokens.gr2),
+                    SizedBox(height: LayoutTokens.gr1),
                     Row(
                       children: [
                         Expanded(

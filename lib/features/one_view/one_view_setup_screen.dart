@@ -235,32 +235,57 @@ class OneViewSetupScreen extends ConsumerWidget {
                           color: colors.surface,
                           borderRadius: RadiusTokens.radiusXl,
                           clipBehavior: Clip.antiAlias,
-                          child: ExpansionTile(
-                            key: const PageStorageKey('one-view-gameplay'),
-                            expansionAnimationStyle:
-                                MediaQuery.disableAnimationsOf(context)
-                                    ? AnimationStyle.noAnimation
-                                    : null,
-                            iconColor: colors.primaryAccent,
-                            collapsedIconColor: colors.primaryAccent,
-                            shape: const Border(),
-                            collapsedShape: const Border(),
-                            leading: Icon(
-                              Icons.tune_rounded,
-                              color: colors.primaryAccent,
-                            ),
-                            title: Text(
-                              l10n.hostGameplay,
-                              style: TypographyTokens.sectionTitle(
-                                colors.textPrimary,
-                              ),
-                            ),
-                            children: [
-                              _GameplayToggles(
-                                config: config,
-                                notifier: notifier,
-                              ),
-                            ],
+                          child: Builder(
+                            builder:
+                                (tileContext) => ExpansionTile(
+                                  onExpansionChanged: (expanded) {
+                                    if (!expanded) return;
+                                    WidgetsBinding.instance
+                                        .addPostFrameCallback((_) {
+                                          if (!tileContext.mounted) return;
+                                          Scrollable.ensureVisible(
+                                            tileContext,
+                                            alignment: 0.08,
+                                            duration:
+                                                MediaQuery.disableAnimationsOf(
+                                                      tileContext,
+                                                    )
+                                                    ? Duration.zero
+                                                    : const Duration(
+                                                      milliseconds: 220,
+                                                    ),
+                                            curve: Curves.easeOut,
+                                          );
+                                        });
+                                  },
+                                  key: const PageStorageKey(
+                                    'one-view-gameplay',
+                                  ),
+                                  expansionAnimationStyle:
+                                      MediaQuery.disableAnimationsOf(context)
+                                          ? AnimationStyle.noAnimation
+                                          : null,
+                                  iconColor: colors.primaryAccent,
+                                  collapsedIconColor: colors.primaryAccent,
+                                  shape: const Border(),
+                                  collapsedShape: const Border(),
+                                  leading: Icon(
+                                    Icons.tune_rounded,
+                                    color: colors.primaryAccent,
+                                  ),
+                                  title: Text(
+                                    l10n.hostGameplay,
+                                    style: TypographyTokens.sectionTitle(
+                                      colors.textPrimary,
+                                    ),
+                                  ),
+                                  children: [
+                                    _GameplayToggles(
+                                      config: config,
+                                      notifier: notifier,
+                                    ),
+                                  ],
+                                ),
                           ),
                         ),
                       ],
@@ -416,6 +441,7 @@ class _EqualChoice extends StatelessWidget {
     final shownIcon = icon;
     return Semantics(
       button: true,
+      selected: selected,
       label: semanticsLabel ?? shownLabel,
       child: Material(
         color: selected ? colors.primaryAccent : colors.surface,

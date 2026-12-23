@@ -45,56 +45,49 @@ class _CollectionAddSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColorTokens.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          LayoutTokens.gr4,
-          LayoutTokens.gr2,
-          LayoutTokens.gr4,
-          LayoutTokens.gr4,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.search_rounded, color: colors.primaryAccent),
-              title: Text(
-                l10n.collectionAddSearch,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: FontTokens.body,
-                ),
+    return GameSheetBody(
+      scrollable: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.search_rounded, color: colors.primaryAccent),
+            title: Text(
+              l10n.collectionAddSearch,
+              style: TextStyle(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: FontTokens.body,
               ),
-              subtitle: Text(
-                searchBody ?? l10n.collectionAddSearchBody,
-                style: TextStyle(color: colors.textSecondary),
-              ),
-              onTap: () => Navigator.pop(context, CollectionAddChoice.search),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.content_paste_outlined,
-                color: colors.primaryAccent,
-              ),
-              title: Text(
-                l10n.deckAlbumPaste,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: FontTokens.body,
-                ),
-              ),
-              subtitle: Text(
-                pasteBody ?? l10n.collectionAddPasteBody,
-                style: TextStyle(color: colors.textSecondary),
-              ),
-              onTap: () => Navigator.pop(context, CollectionAddChoice.paste),
+            subtitle: Text(
+              searchBody ?? l10n.collectionAddSearchBody,
+              style: TextStyle(color: colors.textSecondary),
             ),
-          ],
-        ),
+            onTap: () => Navigator.pop(context, CollectionAddChoice.search),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.content_paste_outlined,
+              color: colors.primaryAccent,
+            ),
+            title: Text(
+              l10n.deckAlbumPaste,
+              style: TextStyle(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: FontTokens.body,
+              ),
+            ),
+            subtitle: Text(
+              pasteBody ?? l10n.collectionAddPasteBody,
+              style: TextStyle(color: colors.textSecondary),
+            ),
+            onTap: () => Navigator.pop(context, CollectionAddChoice.paste),
+          ),
+        ],
       ),
     );
   }

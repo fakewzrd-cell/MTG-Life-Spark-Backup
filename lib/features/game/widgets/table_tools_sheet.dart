@@ -60,6 +60,7 @@ class _TableToolsSheetState extends ConsumerState<_TableToolsSheet> {
     final colors = context.gameColors;
     final l10n = AppLocalizations.of(context);
     return GameSheetBody(
+      scrollable: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,8 +98,8 @@ class _TableToolsSheetState extends ConsumerState<_TableToolsSheet> {
             ],
           ),
           SizedBox(height: LayoutTokens.gr4),
-          SizedBox(
-            height: 72,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: LayoutTokens.gr1),
             child: Center(
               child: Text(
                 l10n.tableToolsResultHint,

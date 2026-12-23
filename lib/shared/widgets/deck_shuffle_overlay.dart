@@ -59,7 +59,10 @@ class DeckShuffleOverlay extends StatelessWidget {
         ignoring: !visible,
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 180),
+          duration:
+              MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
           child:
               visible
                   ? const _ShuffleScrim(key: ValueKey('deck-shuffle-overlay'))
@@ -90,7 +93,8 @@ class _ShuffleScrim extends StatelessWidget {
                 height: 168,
                 child: Lottie.asset(
                   kShuffleCardsAsset,
-                  repeat: true,
+                  animate: !MediaQuery.disableAnimationsOf(context),
+                  repeat: !MediaQuery.disableAnimationsOf(context),
                   delegates: LottieDelegates(
                     values: [
                       for (var i = 0; i < _shuffleLayerNames.length; i++)

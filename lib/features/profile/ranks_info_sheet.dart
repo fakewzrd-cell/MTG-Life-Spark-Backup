@@ -156,16 +156,18 @@ class _RankRow extends StatelessWidget {
         left: LayoutTokens.gr4,
         bottom: LayoutTokens.gr1,
       ),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
         children: [
-          Expanded(
-            child: Text(
-              title,
-              style: TextStyle(
-                color: isCurrent ? accent : colors.textPrimary,
-                fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-                fontSize: FontTokens.sm,
-              ),
+          Text(
+            title,
+            style: TextStyle(
+              color: isCurrent ? accent : colors.textPrimary,
+              fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
+              fontSize: FontTokens.sm,
             ),
           ),
           Text(

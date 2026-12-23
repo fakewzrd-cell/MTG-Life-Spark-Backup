@@ -26,15 +26,18 @@ class FrostedIconButton extends StatelessWidget {
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onPressed,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: ColoredBox(
-                color: const Color(0x99000000),
-                child: Icon(icon, size: 20, color: Colors.white),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: ColoredBox(
+                  color: const Color(0x99000000),
+                  child: Icon(icon, size: 20, color: Colors.white),
+                ),
               ),
             ),
           ),

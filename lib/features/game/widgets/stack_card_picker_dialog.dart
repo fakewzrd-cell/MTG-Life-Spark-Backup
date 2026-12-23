@@ -159,7 +159,10 @@ class _StackCardPickerDialogState
         !_confirming &&
         (_selected != null || _searchController.text.trim().isNotEmpty);
 
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: RadiusTokens.radiusXl,
@@ -171,15 +174,17 @@ class _StackCardPickerDialogState
       ),
       content: SizedBox(
         width: 360,
-        height: 380,
+
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.stackPickerIntro,
-              style: GameModalChrome.dialogBodyStyle(context),
-            ),
-            SizedBox(height: LayoutTokens.gr2),
+            if (!typing) ...[
+              Text(
+                l10n.stackPickerIntro,
+                style: GameModalChrome.dialogBodyStyle(context),
+              ),
+              SizedBox(height: LayoutTokens.gr2),
+            ],
             TextField(
               controller: _searchController,
               autofocus: true,
@@ -216,7 +221,7 @@ class _StackCardPickerDialogState
               ),
             ],
             SizedBox(height: LayoutTokens.gr2),
-            Expanded(child: _buildResults()),
+            _buildResults(),
           ],
         ),
       ),
@@ -278,36 +283,44 @@ class _StackCardPickerDialogState
       );
     }
 
-    return ListView.separated(
-      itemCount: _results.length,
-      separatorBuilder: (_, __) => Divider(height: 1),
-      itemBuilder: (context, index) {
-        final card = _results[index];
-        final isSelected = _selected?.name == card.name;
-        return ListTile(
-          selected: isSelected,
-          title: Text(
-            card.name,
-            style: TextStyle(
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: colors.textPrimary,
-            ),
-          ),
-          subtitle: _cardSubtitle(card),
-          trailing:
-              card.manaCost != null && card.manaCost!.isNotEmpty
-                  ? Text(
-                    manaCostPlainText(card.manaCost!),
-                    style: TextStyle(
-                      fontSize: FontTokens.caption,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textSecondary,
-                    ),
-                  )
-                  : null,
-          onTap: () => _select(card),
-        );
-      },
+    // AlertDialog measures its scrollable contents intrinsically. Build the
+    // capped set of matches directly so the dialog owns the only viewport.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var index = 0; index < _results.length; index++) ...[
+          if (index > 0) const Divider(height: 1),
+          _resultRow(_results[index]),
+        ],
+      ],
+    );
+  }
+
+  Widget _resultRow(ScryfallCard card) {
+    final colors = context.gameColors;
+    final isSelected = _selected?.name == card.name;
+    return ListTile(
+      selected: isSelected,
+      title: Text(
+        card.name,
+        style: TextStyle(
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          color: colors.textPrimary,
+        ),
+      ),
+      subtitle: _cardSubtitle(card),
+      trailing:
+          card.manaCost != null && card.manaCost!.isNotEmpty
+              ? Text(
+                manaCostPlainText(card.manaCost!),
+                style: TextStyle(
+                  fontSize: FontTokens.caption,
+                  fontWeight: FontWeight.w600,
+                  color: colors.textSecondary,
+                ),
+              )
+              : null,
+      onTap: () => _select(card),
     );
   }
 }

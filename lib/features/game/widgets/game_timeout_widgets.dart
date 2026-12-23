@@ -26,6 +26,7 @@ class _GameTimeoutPickerSheet extends StatelessWidget {
       (l10n.timeout1Minute, 60),
     ];
     return GameSheetBody(
+      scrollable: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,89 +237,98 @@ class _GameTimeoutOverlayState extends State<GameTimeoutOverlay> {
         behavior: HitTestBehavior.opaque,
         child: Container(
           color: Colors.black.withValues(alpha: 0.7),
-          child: Center(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: LayoutTokens.gr5),
-              padding: const EdgeInsets.symmetric(
-                horizontal: LayoutTokens.gr5,
-                vertical: LayoutTokens.gr5,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: RadiusTokens.radiusXl,
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    top: -8,
-                    right: -8,
-                    child: IconButton(
-                      icon: Icon(Icons.close, color: colors.textSecondary),
-                      tooltip: l10n.timeoutMinimizeTooltip,
-                      onPressed: () => setState(() => _minimized = true),
-                      style: IconButton.styleFrom(
-                        backgroundColor: colors.backgroundSecondary,
-                        padding: const EdgeInsets.all(LayoutTokens.gr1),
-                      ),
-                    ),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: LayoutTokens.gr5,
                   ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LayoutTokens.gr5,
+                    vertical: LayoutTokens.gr5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: RadiusTokens.radiusXl,
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      Icon(Icons.timer, size: 56, color: colors.emphasis),
-                      SizedBox(height: LayoutTokens.gr3),
-                      Text(
-                        l10n.timeoutBanner,
-                        style: TextStyle(
-                          color: colors.emphasis,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2,
+                      Positioned(
+                        top: -8,
+                        right: -8,
+                        child: IconButton(
+                          icon: Icon(Icons.close, color: colors.textSecondary),
+                          tooltip: l10n.timeoutMinimizeTooltip,
+                          onPressed: () => setState(() => _minimized = true),
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.backgroundSecondary,
+                            padding: const EdgeInsets.all(LayoutTokens.gr1),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: LayoutTokens.gr1),
-                      Text(
-                        widget.durationSeconds != null
-                            ? '$_timeStr remaining'
-                            : '$_timeStr elapsed',
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          fontSize: FontTokens.displayCommander,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      SizedBox(height: LayoutTokens.gr2),
-                      Text(
-                        l10n.timeoutPaused,
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: FontTokens.body,
-                        ),
-                      ),
-                      SizedBox(height: LayoutTokens.gr4),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: widget.onEndTimeout,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: colors.emphasis,
-                            foregroundColor: colors.onEmphasis,
-                            minimumSize: const Size(
-                              0,
-                              LayoutTokens.minTapTarget,
-                            ),
-                            padding: EdgeInsets.symmetric(
-                              vertical: LayoutTokens.gr2,
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.timer, size: 56, color: colors.emphasis),
+                          SizedBox(height: LayoutTokens.gr3),
+                          Text(
+                            l10n.timeoutBanner,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: colors.emphasis,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 2,
                             ),
                           ),
-                          child: Text(l10n.timeoutEnd),
-                        ),
+                          const SizedBox(height: LayoutTokens.gr1),
+                          Text(
+                            widget.durationSeconds != null
+                                ? '$_timeStr remaining'
+                                : '$_timeStr elapsed',
+                            style: TextStyle(
+                              color: colors.textPrimary,
+                              fontSize: FontTokens.displayCommander,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          SizedBox(height: LayoutTokens.gr2),
+                          Text(
+                            l10n.timeoutPaused,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: colors.textSecondary,
+                              fontSize: FontTokens.body,
+                            ),
+                          ),
+                          SizedBox(height: LayoutTokens.gr4),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: widget.onEndTimeout,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: colors.emphasis,
+                                foregroundColor: colors.onEmphasis,
+                                minimumSize: const Size(
+                                  0,
+                                  LayoutTokens.minTapTarget,
+                                ),
+                                padding: EdgeInsets.symmetric(
+                                  vertical: LayoutTokens.gr2,
+                                ),
+                              ),
+                              child: Text(l10n.timeoutEnd),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

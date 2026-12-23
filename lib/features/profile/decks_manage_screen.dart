@@ -1,3 +1,4 @@
+import '../game/widgets/game_modal_chrome.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -297,15 +298,16 @@ class _DecksManageScreenState extends ConsumerState<DecksManageScreen> {
       );
     } else {
       scrollBody = ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: LayoutTokens.shellScrollPadding(
           context,
-          top: LayoutTokens.gr2,
+          top: LayoutTokens.gr1,
         ).copyWith(
           bottom: BlurredBottomAction.height(context, aboveShellDock: true),
         ),
         children: [
           Padding(
-            padding: EdgeInsets.only(bottom: LayoutTokens.gr2),
+            padding: EdgeInsets.only(bottom: LayoutTokens.gr1),
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v),
@@ -656,7 +658,7 @@ class _DeckLibraryTile extends StatelessWidget {
                                   Expanded(
                                     child: Text(
                                       deck.displayName,
-                                      maxLines: 1,
+                                      maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: colors.textPrimary,
@@ -775,10 +777,9 @@ class _DeckListingSwitch extends StatelessWidget {
       },
       label: _deckListingLabel(l10n, listing),
       onTap: () async {
-        final mode = await showModalBottomSheet<DeckLibraryListing>(
+        final mode = await showGameBottomSheet<DeckLibraryListing>(
           context: context,
-          useSafeArea: true,
-          useRootNavigator: true,
+          showDragHandle: true,
           builder:
               (context) => SafeArea(
                 child: SingleChildScrollView(

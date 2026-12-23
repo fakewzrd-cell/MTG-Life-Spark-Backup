@@ -13,7 +13,9 @@ import 'game_ui_tokens.dart';
 /// Shared dialog and bottom-sheet chrome for in-game modals.
 abstract final class GameModalChrome {
   static double horizontalInset(BuildContext context) =>
-      LayoutTokens.shellPageInset;
+      MediaQuery.sizeOf(context).width < 360
+          ? LayoutTokens.gr2
+          : LayoutTokens.shellPageInset;
 
   /// Dialog margin that stays outside the notch and the gesture edge.
   ///
@@ -310,7 +312,7 @@ Future<T?> showGameBottomSheet<T>({
   required WidgetBuilder builder,
   bool isScrollControlled = true,
   bool showDragHandle = false,
-  bool reserveDock = true,
+  bool reserveDock = false,
   bool enableDrag = true,
   Color? backgroundColor,
 }) {
@@ -321,6 +323,7 @@ Future<T?> showGameBottomSheet<T>({
     // Root navigator so the floating [MainShell] bottom nav cannot paint over
     // the last rows of Format / Style / New deck (and other) sheets.
     useRootNavigator: true,
+    useSafeArea: true,
     backgroundColor: sheetColor,
     isScrollControlled: isScrollControlled,
     showDragHandle: showDragHandle,
@@ -329,7 +332,7 @@ Future<T?> showGameBottomSheet<T>({
         MediaQuery.disableAnimationsOf(context)
             ? AnimationStyle.noAnimation
             : AnimationStyle(
-              duration: MotionTokens.slow,
+              duration: MotionTokens.sheet,
               reverseDuration: MotionTokens.standard,
               curve: MotionTokens.easeOut,
               reverseCurve: MotionTokens.exit,
@@ -364,7 +367,7 @@ Future<T?> showGameBottomSheet<T>({
         heightFactor: 1,
         child: Padding(
           padding: EdgeInsets.only(bottom: keyboard),
-          child: _SheetPullDownToDismiss(child: inner),
+          child: enableDrag ? _SheetPullDownToDismiss(child: inner) : inner,
         ),
       );
     },
@@ -788,6 +791,10 @@ class _MenuScrollBodyState extends State<GameMenuScrollBody> {
                           position.maxScrollExtent,
                           position.pixels + position.viewportDimension * 0.75,
                         );
+                        if (MediaQuery.disableAnimationsOf(context)) {
+                          _controller.jumpTo(target);
+                          return;
+                        }
                         _controller.animateTo(
                           target,
                           duration: const Duration(milliseconds: 220),

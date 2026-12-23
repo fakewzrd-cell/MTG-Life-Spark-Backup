@@ -88,13 +88,11 @@ class _LobbyChoiceState extends State<LobbyChoice> {
     final reduce = MediaQuery.disableAnimationsOf(context);
     Widget badge(IconData icon, String label) => DecoratedBox(
       decoration: BoxDecoration(
-        color: accent.withValues(
-          alpha: filled ? OpacityTokens.soft : OpacityTokens.subtle,
-        ),
+        color: accent.withValues(alpha: filled ? OpacityTokens.soft : 0),
         borderRadius: RadiusTokens.radiusPill,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: filled ? 11 : 4, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

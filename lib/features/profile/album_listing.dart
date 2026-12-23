@@ -842,6 +842,36 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// Keep names legible when moving and changing quantities share a row.
+class _AlbumLine extends StatelessWidget {
+  const _AlbumLine({required this.details, required this.actions});
+  final List<Widget> details;
+  final List<Widget> actions;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      if (actions.isEmpty) return Row(children: details);
+      final large = MediaQuery.textScalerOf(context).scale(16) > 20;
+      final stack =
+          bounds.maxWidth < (large ? 360 : 280) ||
+          (actions.length > 1 && bounds.maxWidth < 400);
+      final controls = Wrap(
+        spacing: LayoutTokens.gr1,
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: actions,
+      );
+      if (stack) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [Row(children: details), controls],
+        );
+      }
+      return Row(children: [...details, const SizedBox(width: 8), controls]);
+    },
+  );
+}
+
 class _AlbumCardRow extends StatelessWidget {
   const _AlbumCardRow({
     required this.card,
@@ -887,8 +917,8 @@ class _AlbumCardRow extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: LayoutTokens.gr1),
-          child: Row(
-            children: [
+          child: _AlbumLine(
+            details: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(RadiusTokens.xs),
                 child: SizedBox(
@@ -911,34 +941,42 @@ class _AlbumCardRow extends StatelessWidget {
                         fontSize: FontTokens.body,
                       ),
                     ),
-                    if (card.manaCost != null && card.manaCost!.isNotEmpty)
-                      ManaCostPips(manaCost: card.manaCost, symbolHeight: 14),
+                    if (card.inclusion != null ||
+                        card.manaCost?.isNotEmpty == true)
+                      Wrap(
+                        spacing: LayoutTokens.gr1,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (card.manaCost?.isNotEmpty == true)
+                            ManaCostPips(
+                              manaCost: card.manaCost,
+                              symbolHeight: 14,
+                            ),
+                          if (card.inclusion != null)
+                            Text(
+                              '${(card.inclusion! * 100).round()}%',
+                              style: TextStyle(
+                                color: colors.textMuted,
+                                fontSize: FontTokens.caption,
+                              ),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
               ),
-              if (card.inclusion != null) ...[
-                SizedBox(width: LayoutTokens.gr2),
-                Text(
-                  '${(card.inclusion! * 100).round()}%',
-                  style: TextStyle(
-                    color: colors.textMuted,
-                    fontSize: FontTokens.caption,
-                  ),
-                ),
-              ],
+            ],
+            actions: [
               if (card.warning != null) ...[
-                SizedBox(width: LayoutTokens.gr1),
                 _CardWarning(message: card.warning!),
               ],
               if (onMove != null && !card.isBlank) ...[
-                SizedBox(width: LayoutTokens.gr1),
                 _MoveButton(
                   tooltip: moveTooltip ?? '',
                   onPressed: () => onMove!(card),
                 ),
               ],
               if (!card.isBlank) ...[
-                SizedBox(width: LayoutTokens.gr2),
                 _CountStepper(
                   count: card.count,
                   canIncrease: card.canAddCopy,
@@ -998,8 +1036,8 @@ class _NameLine extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: LayoutTokens.gr1),
-          child: Row(
-            children: [
+          child: _AlbumLine(
+            details: [
               if (onCount == null)
                 SizedBox(
                   width: 28,
@@ -1023,8 +1061,9 @@ class _NameLine extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
+            actions: [
               if (card.inclusion != null) ...[
-                SizedBox(width: LayoutTokens.gr2),
                 Text(
                   '${(card.inclusion! * 100).round()}%',
                   style: TextStyle(
@@ -1034,18 +1073,15 @@ class _NameLine extends StatelessWidget {
                 ),
               ],
               if (card.warning != null) ...[
-                SizedBox(width: LayoutTokens.gr1),
                 _CardWarning(message: card.warning!),
               ],
               if (onMove != null && !card.isBlank) ...[
-                SizedBox(width: LayoutTokens.gr1),
                 _MoveButton(
                   tooltip: moveTooltip ?? '',
                   onPressed: () => onMove!(card),
                 ),
               ],
               if (onCount != null && !card.isBlank) ...[
-                SizedBox(width: LayoutTokens.gr2),
                 _CountStepper(
                   count: card.count,
                   onDelta: (delta) => onCount!(card, delta),
@@ -1081,26 +1117,31 @@ class _CardGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      itemCount: cards.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        mainAxisSpacing: LayoutTokens.gr1,
-        crossAxisSpacing: LayoutTokens.gr1,
-        childAspectRatio: 63 / 88,
-      ),
-      itemBuilder:
-          (context, index) => _GridTile(
-            card: cards[index],
-            onCount: onCount,
-            onMove: onMove,
-            moveLabel: moveLabel,
-            onCardTap: onCardTap,
-            onCardLongPress: onCardLongPress,
+    return LayoutBuilder(
+      builder: (context, limits) {
+        final fitting = ((limits.maxWidth + 8) / 128).floor().clamp(1, columns);
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: cards.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: onCount == null ? columns : fitting,
+            mainAxisSpacing: LayoutTokens.gr1,
+            crossAxisSpacing: LayoutTokens.gr1,
+            childAspectRatio: 63 / 88,
           ),
+          itemBuilder:
+              (context, index) => _GridTile(
+                card: cards[index],
+                onCount: onCount,
+                onMove: onMove,
+                moveLabel: moveLabel,
+                onCardTap: onCardTap,
+                onCardLongPress: onCardLongPress,
+              ),
+        );
+      },
     );
   }
 }
@@ -1248,8 +1289,8 @@ class _MoveButton extends StatelessWidget {
       icon: const Icon(Icons.swap_horiz_rounded, size: 20),
       color: AppColorTokens.of(context).textSecondary,
       padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      visualDensity: VisualDensity.standard,
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
     );
   }
 }
@@ -1281,7 +1322,7 @@ class _CountStepper extends StatelessWidget {
       );
     }
     final l10n = AppLocalizations.of(context);
-    final size = dense ? 36.0 : 48.0;
+    const size = LayoutTokens.minTapTarget;
     final iconSize = dense ? 16.0 : 18.0;
     final foreground = dense ? const Color(0xFF1A1A1A) : colors.textPrimary;
     Widget button(IconData icon, String tooltip, VoidCallback? onPressed) {

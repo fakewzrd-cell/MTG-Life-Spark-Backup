@@ -1070,7 +1070,8 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                     final commanderEnabled = table.commanderDamageEnabled;
                     return OneViewMenuDialog(
                       expandBody: true,
-                      maxHeight: 560,
+                      maxHeight:
+                          commanderEnabled && others.length >= 3 ? 632 : 560,
                       maxWidth: 560,
                       titleWidget: Text(
                         live.displayName,
@@ -1723,12 +1724,12 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
           }
           body = Column(
             mainAxisSize: MainAxisSize.min,
-            children: [...rows, rule, pairing, resetLife, rematch, endTable],
+            children: [...rows, pairing, rule, resetLife, rematch, endTable],
           );
         } else {
           body = Column(
             mainAxisSize: MainAxisSize.min,
-            children: [...entries, rule, pairing, resetLife, rematch, endTable],
+            children: [...entries, pairing, rule, resetLife, rematch, endTable],
           );
         }
 
@@ -2071,7 +2072,7 @@ class _SeatCounterRow extends StatelessWidget {
       builder: (context, constraints) {
         // Leave room for names and portraits on small or rotated screens.
         final stack =
-            constraints.maxWidth < 248 + (showPortrait ? 36 : 0) ||
+            constraints.maxWidth < 284 ||
             MediaQuery.textScalerOf(context).scale(16) > 20;
         if (stack) {
           return Padding(

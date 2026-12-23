@@ -65,10 +65,8 @@ Future<void> showOneViewIdentitySheet(
     context: context,
     builder:
         (ctx) => SafeArea(
-          // Modal routes remove the top inset. Keep rotated actions below system UI.
-          minimum: EdgeInsets.only(
-            top: MediaQueryData.fromView(View.of(ctx)).padding.top,
-          ),
+          // The shared route protects the top and sides before rotation.
+          top: false,
           child: RotatedBox(
             quarterTurns: turns,
             child: _IdentitySheet(seatIndex: seatIndex, correction: correction),

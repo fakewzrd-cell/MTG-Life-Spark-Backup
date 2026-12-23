@@ -212,14 +212,14 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                     playerCount: lobby.players.length,
                     maxPlayers: lobby.config.maxPlayers,
                   ),
-                  SizedBox(height: LayoutTokens.gr2),
+                  SizedBox(height: LayoutTokens.gr4),
                   ...lobby.players.map((slot) => _PlayerSlotCard(slot: slot)),
                   if (lobby.players.length < lobby.config.maxPlayers)
                     _EmptySlotCard(
                       remaining: lobby.config.maxPlayers - lobby.players.length,
                     ),
                   const _MatchLabelSection(),
-                  SizedBox(height: LayoutTokens.gr2),
+                  SizedBox(height: LayoutTokens.gr4),
                   _ConfigSection(config: lobby.config),
                 ],
               ),
@@ -571,7 +571,7 @@ class _PlayerSlotCard extends ConsumerWidget {
                           (isCommanderLobby
                               ? l10n.hostNoCommanderSelected
                               : l10n.hostNoDeckSelected),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color:
@@ -590,7 +590,7 @@ class _PlayerSlotCard extends ConsumerWidget {
                           color: colors.textSecondary,
                           fontSize: FontTokens.sm,
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     if (isMe && slot.selectedDeckId != null) ...[

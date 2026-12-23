@@ -201,9 +201,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   ProfilePlayerStatsSection(profile: profile, colors: colors),
-                  SizedBox(height: LayoutTokens.shellSectionGap),
+                  SizedBox(height: LayoutTokens.gr4),
                   ProfileDeckPerformanceSection(colors: colors),
-                  SizedBox(height: LayoutTokens.shellSectionGap),
+                  SizedBox(height: LayoutTokens.gr4),
                   ProfileRecentGamesModule(matches: allMatches, colors: colors),
                   SizedBox(height: LayoutTokens.gr4),
                 ]),

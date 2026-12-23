@@ -90,7 +90,10 @@ class _GameOverviewViewState extends ConsumerState<GameOverviewView> {
     if (ctx != null && mounted) {
       Scrollable.ensureVisible(
         ctx,
-        duration: MotionTokens.slow,
+        duration:
+            MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : MotionTokens.slow,
         curve: Curves.easeOutCubic,
         alignment: 0.12,
       );
@@ -1005,7 +1008,10 @@ class _GameOverviewPlayerCard extends ConsumerWidget {
     final showAsActive = isActive && !p.isEliminated;
 
     Widget card = AnimatedContainer(
-      duration: MotionTokens.slow,
+      duration:
+          MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : MotionTokens.slow,
       curve: Curves.easeOutCubic,
       margin: EdgeInsets.only(bottom: LayoutTokens.gr2),
       decoration: BoxDecoration(

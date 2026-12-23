@@ -76,7 +76,7 @@ class LobbyPlayerIdentityRow extends StatelessWidget {
               fontSize: FontTokens.title,
             ),
             overflow: TextOverflow.ellipsis,
-            maxLines: 1,
+            maxLines: 2,
           ),
         ),
       ],

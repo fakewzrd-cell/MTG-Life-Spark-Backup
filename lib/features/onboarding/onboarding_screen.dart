@@ -54,6 +54,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _next(int slideCount) {
     if (_currentPage < slideCount - 1) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _controller.jumpToPage(_currentPage + 1);
+        return;
+      }
       _controller.nextPage(
         duration: MotionTokens.slow,
         curve: Curves.easeInOut,
@@ -74,6 +78,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final slides = _slidesFor(l10n);
+    final gap =
+        MediaQuery.sizeOf(context).height < 640
+            ? LayoutTokens.gr1
+            : LayoutTokens.gr5;
     return BlockSystemAppExit(
       child: Scaffold(
         body: SafeArea(
@@ -92,7 +100,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 children:
                     List.generate(slides.length, (i) {
                       return AnimatedContainer(
-                        duration: MotionTokens.standard,
+                        duration:
+                            MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : MotionTokens.standard,
                         margin: EdgeInsets.symmetric(
                           horizontal: LayoutTokens.gr0,
                         ),
@@ -110,7 +121,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       );
                     }).toList(),
               ),
-              SizedBox(height: LayoutTokens.gr5),
+              SizedBox(height: gap),
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: LayoutTokens.ctaHorizontal,
@@ -134,7 +145,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ],
                 ),
               ),
-              SizedBox(height: LayoutTokens.gr5),
+              SizedBox(height: gap),
             ],
           ),
         ),

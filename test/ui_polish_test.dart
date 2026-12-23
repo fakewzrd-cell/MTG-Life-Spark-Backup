@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:mgt_life_spark/features/profile/profile_setup_screen.dart';
+import 'package:mgt_life_spark/shared/widgets/deck_shuffle_overlay.dart';
+import 'package:mgt_life_spark/features/profile/card_viewer.dart';
+import 'package:mgt_life_spark/features/game/widgets/stack_card_picker_dialog.dart';
+import 'package:mgt_life_spark/features/game/widgets/table_tools_sheet.dart';
+import 'package:mgt_life_spark/ui/components/frosted_icon_button.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mgt_life_spark/core/models/match_record.dart';
@@ -35,7 +42,163 @@ Future<void> phone(WidgetTester tester, Widget home) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> shortDialog(
+  WidgetTester tester,
+  void Function(BuildContext) open,
+) async {
+  await phone(
+    tester,
+    Scaffold(
+      body: Builder(
+        builder:
+            (context) => TextButton(
+              onPressed: () => open(context),
+              child: const Text('Open'),
+            ),
+      ),
+    ),
+  );
+  tester.view.physicalSize = const Size(640, 320);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Open'));
+  await tester.pumpAndSettle();
+  expect(tester.takeException(), isNull);
+}
+
 void main() {
+  testWidgets('setup can scroll to Continue on a short keyboard viewport', (
+    tester,
+  ) async {
+    await phone(tester, const ProfileSetupScreen());
+    tester.view.physicalSize = const Size(640, 320);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 160);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue').hitTestable(), findsOneWidget);
+  });
+  testWidgets('reduced motion removes the shuffle transition', (tester) async {
+    await phone(
+      tester,
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: Stack(children: [DeckShuffleOverlay(visible: false)]),
+      ),
+    );
+    final opacity = find.descendant(
+      of: find.byType(DeckShuffleOverlay),
+      matching: find.byType(AnimatedOpacity),
+    );
+    expect(tester.widget<AnimatedOpacity>(opacity).duration, Duration.zero);
+  });
+
+  testWidgets('landscape table tools keep their final action reachable', (
+    tester,
+  ) async {
+    await shortDialog(tester, showTableToolsSheet);
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(FilledButton).hitTestable(), findsOneWidget);
+  });
+  testWidgets('stack picker keeps focus in a short keyboard viewport', (
+    tester,
+  ) async {
+    await shortDialog(
+      tester,
+      (context) => showStackCardPickerDialog(context, title: 'Pick a card'),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 145);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+    );
+  });
+  testWidgets('landscape card viewer can reach action below a long note', (
+    tester,
+  ) async {
+    bool used = false;
+    await shortDialog(
+      tester,
+      (context) => showAlbumCardViewer(
+        context,
+        name: 'Sample',
+        note: 'A long card description. ' * 18,
+        actionLabel: 'Use card',
+        onAction: () => used = true,
+      ),
+    );
+    await tester.ensureVisible(find.text('Use card'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use card'));
+    await tester.pumpAndSettle();
+    expect(used, isTrue);
+  });
+  testWidgets('deck toolbar preserves the 40 dp circle within a 48 dp target', (
+    tester,
+  ) async {
+    await phone(
+      tester,
+      Scaffold(
+        body: Center(
+          child: FrostedIconButton(icon: Icons.more_horiz, onPressed: () {}),
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(FrostedIconButton)),
+      const Size.square(48),
+    );
+    expect(tester.getSize(find.byType(ClipOval)), const Size.square(40));
+  });
+  testWidgets('deck toolbar and tabs remain separate after scrolling', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await phone(
+      tester,
+      Scaffold(
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(title: const Text('Deck')),
+        body: Builder(
+          builder: (context) {
+            final toolbar = MediaQuery.paddingOf(context).top;
+            return CustomScrollView(
+              controller: scroll,
+              slivers: [
+                PinnedHeaderSliver(child: SizedBox(height: toolbar)),
+                const SliverToBoxAdapter(child: SizedBox(height: 240)),
+                DeckPageHeader(
+                  toolbarInset: toolbar,
+                  showStats: false,
+                  onChanged: (_) {},
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 1800)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    scroll.jumpTo(700);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Stats')).dy,
+      greaterThanOrEqualTo(kToolbarHeight),
+    );
+    await tester.tap(find.text('Stats'));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, 240);
+  });
+
   testWidgets(
     'feedback keeps the draft, focus and send action above keyboard',
     (tester) async {
@@ -45,6 +208,7 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpAndSettle();
       expect(find.text('Draft'), findsOneWidget);
+      expect(find.byKey(const ValueKey('feedback-rate-play')), findsNothing);
       expect(
         tester
             .widget<EditableText>(find.byType(EditableText))

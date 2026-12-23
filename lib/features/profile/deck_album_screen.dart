@@ -762,12 +762,20 @@ class _DeckAlbumScreenState extends ConsumerState<DeckAlbumScreen> {
                   ),
                 )
                 : null,
-        title:
-            deck == null
-                ? l10n.deckAlbumTitle
-                : _showTitle
-                ? deck.displayName
-                : null,
+        titleWidget: AnimatedSwitcher(
+          duration:
+              MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+          child:
+              coverBleeds
+                  ? null
+                  : Text(
+                    deck?.displayName ?? l10n.deckAlbumTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+        ),
         actions: [
           if (deck != null)
             coverBleeds
@@ -1062,8 +1070,12 @@ class _AlbumBody extends StatelessWidget {
             .where((entry) => entry.deckBoard == DeckBoard.sideboard)
             .toList();
     final reserveAction = !showStats && deckRoom(deck, entries) > 0;
+    final toolbar = MediaQuery.paddingOf(context).top;
     return CustomScrollView(
       slivers: [
+        // The artwork extends through this transparent spacer. Pinned tabs
+        // stack below it, clear of the toolbar when the cover scrolls away.
+        PinnedHeaderSliver(child: SizedBox(height: toolbar)),
         SliverToBoxAdapter(
           child: _DeckAlbumHeader(
             deck: deck,
@@ -1079,7 +1091,11 @@ class _AlbumBody extends StatelessWidget {
                     : _faceUrl(cards[_key(deck.partnerCommanderName!)]),
           ),
         ),
-        DeckPageHeader(showStats: showStats, onChanged: onShowStats),
+        DeckPageHeader(
+          toolbarInset: toolbar,
+          showStats: showStats,
+          onChanged: onShowStats,
+        ),
         SliverPadding(
           padding: EdgeInsets.only(
             bottom:
@@ -1336,21 +1352,24 @@ class _DeckAlbumHeader extends StatelessWidget {
     final badge = shown == null ? '…' : '$shown';
     final winRatio =
         deck.gamesPlayed == 0 ? '—' : '${(deck.winRate * 100).round()}%';
-    final topInset = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    // Scaffold supplies the full toolbar inset with extendBodyBehindAppBar.
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Stack(
+          clipBehavior: Clip.none,
           children: [
-            Positioned.fill(child: _DeckCover(url: cover)),
+            Positioned.fill(top: -topInset, child: _DeckCover(url: cover)),
             Padding(
-              padding: EdgeInsets.fromLTRB(24, topInset + 12, 24, 8),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    runSpacing: LayoutTokens.gr1,
                     children: [
                       if (deck.isCommanderDeck) ...[
                         _CoverStat(
@@ -1653,13 +1672,18 @@ class _CoverStat extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: colors.primaryAccent,
-              fontSize: value.length > 3 ? 12 : 16,
-              fontWeight: FontWeight.w800,
-              height: 1,
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: TextStyle(
+                  color: colors.primaryAccent,
+                  fontSize: value.length > 3 ? 12 : 16,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 2),

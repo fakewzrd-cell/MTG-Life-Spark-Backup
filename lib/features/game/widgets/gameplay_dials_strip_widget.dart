@@ -567,7 +567,10 @@ class _AddCounterChooserSheetState extends State<_AddCounterChooserSheet> {
                   child: IgnorePointer(
                     child: AnimatedOpacity(
                       opacity: _bottomFadeOpacity,
-                      duration: MotionTokens.standard,
+                      duration:
+                          MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : MotionTokens.standard,
                       curve: MotionTokens.easeOut,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
@@ -593,7 +596,10 @@ class _AddCounterChooserSheetState extends State<_AddCounterChooserSheet> {
                   child: IgnorePointer(
                     child: AnimatedOpacity(
                       opacity: _bottomFadeOpacity,
-                      duration: MotionTokens.standard,
+                      duration:
+                          MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : MotionTokens.standard,
                       curve: MotionTokens.easeOut,
                       child: Center(
                         child: Icon(

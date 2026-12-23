@@ -407,125 +407,133 @@ class _CommanderSelectScreenState extends ConsumerState<CommanderSelectScreen> {
           title:
               _pickingPartner ? l10n.commanderSelectPartnerTitle : _title(l10n),
         ),
-        body: Column(
-          children: [
-            if (_primary != null ||
-                (widget._deckMode && !_isCommanderPick) ||
-                _inDeckChoices.isNotEmpty)
-              Flexible(
-                flex: compactSearch ? 2 : 5,
-                fit: FlexFit.loose,
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      // After primary is chosen, show it + optional partner slot.
-                      if (_primary != null)
-                        _SelectionPreview(
-                          primary: _primary,
-                          partner: _offersPartnerSlot ? _partner : null,
-                          showPartnerSlot: _offersPartnerSlot,
-                          onPickPartner:
-                              _offersPartnerSlot
-                                  ? () => setState(
-                                    () => _pickingPartner = !_pickingPartner,
-                                  )
-                                  : null,
-                          onClearPartner:
-                              _offersPartnerSlot && _partner != null
-                                  ? () => setState(() {
-                                    _partner = null;
-                                    _pickingPartner = false;
-                                  })
-                                  : null,
-                          pickingPartner: _pickingPartner,
-                        ),
-                      if (widget._deckMode && !_isCommanderPick)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            LayoutTokens.gr3,
-                            LayoutTokens.gr1,
-                            LayoutTokens.gr3,
-                            0,
+        body: SafeArea(
+          top: false,
+          bottom: compactSearch,
+          child: Column(
+            children: [
+              if (_primary != null ||
+                  (widget._deckMode && !_isCommanderPick) ||
+                  _inDeckChoices.isNotEmpty)
+                Flexible(
+                  flex: compactSearch ? 2 : 5,
+                  fit: FlexFit.loose,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        // After primary is chosen, show it + optional partner slot.
+                        if (_primary != null)
+                          _SelectionPreview(
+                            primary: _primary,
+                            partner: _offersPartnerSlot ? _partner : null,
+                            showPartnerSlot: _offersPartnerSlot,
+                            onPickPartner:
+                                _offersPartnerSlot
+                                    ? () => setState(
+                                      () => _pickingPartner = !_pickingPartner,
+                                    )
+                                    : null,
+                            onClearPartner:
+                                _offersPartnerSlot && _partner != null
+                                    ? () => setState(() {
+                                      _partner = null;
+                                      _pickingPartner = false;
+                                    })
+                                    : null,
+                            pickingPartner: _pickingPartner,
                           ),
-                          child: Text(
-                            l10n.commanderSelectCoverHint,
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: FontTokens.sm,
+                        if (widget._deckMode && !_isCommanderPick)
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              LayoutTokens.gr3,
+                              LayoutTokens.gr1,
+                              LayoutTokens.gr3,
+                              0,
+                            ),
+                            child: Text(
+                              l10n.commanderSelectCoverHint,
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: FontTokens.sm,
+                              ),
                             ),
                           ),
-                        ),
-                      if (_inDeckChoices.isNotEmpty)
-                        _InDeckStrip(
-                          cards: _inDeckChoices,
-                          selectedName:
-                              _pickingPartner ? _partner?.name : _primary?.name,
-                          onTap: _onCardTap,
-                        ),
-                    ],
+                        if (_inDeckChoices.isNotEmpty)
+                          _InDeckStrip(
+                            cards: _inDeckChoices,
+                            selectedName:
+                                _pickingPartner
+                                    ? _partner?.name
+                                    : _primary?.name,
+                            onTap: _onCardTap,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            // Search bar
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                LayoutTokens.gr3,
-                LayoutTokens.gr2,
-                LayoutTokens.gr3,
-                0,
-              ),
-              child: TextField(
-                controller: _searchController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText:
-                      _pickingPartner
-                          ? l10n.commanderSelectSearchPartnerHint
-                          : _isCommanderPick
-                          ? l10n.commanderSelectSearchCommanderHint
-                          : l10n.commanderSelectSearchCardHint,
-                  prefixIcon: Icon(Icons.search, color: colors.textSecondary),
-                  suffixIcon:
-                      _searchController.text.isNotEmpty
-                          ? IconButton(
-                            icon: Icon(
-                              Icons.clear,
-                              color: colors.textSecondary,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _results = [];
-                                _error = null;
-                              });
-                            },
-                          )
-                          : null,
+              // Search bar
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  LayoutTokens.gr3,
+                  compactSearch ? LayoutTokens.gr1 : LayoutTokens.gr2,
+                  LayoutTokens.gr3,
+                  0,
                 ),
-                onChanged: _onSearchChanged,
+                child: TextField(
+                  controller: _searchController,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText:
+                        _pickingPartner
+                            ? l10n.commanderSelectSearchPartnerHint
+                            : _isCommanderPick
+                            ? l10n.commanderSelectSearchCommanderHint
+                            : l10n.commanderSelectSearchCardHint,
+                    prefixIcon: Icon(Icons.search, color: colors.textSecondary),
+                    suffixIcon:
+                        _searchController.text.isNotEmpty
+                            ? IconButton(
+                              icon: Icon(
+                                Icons.clear,
+                                color: colors.textSecondary,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _results = [];
+                                  _error = null;
+                                });
+                              },
+                            )
+                            : null,
+                  ),
+                  onChanged: _onSearchChanged,
+                ),
               ),
-            ),
-            SizedBox(height: LayoutTokens.gr2),
+              SizedBox(
+                height: compactSearch ? LayoutTokens.gr1 : LayoutTokens.gr2,
+              ),
 
-            // Results
-            Expanded(flex: compactSearch ? 4 : 3, child: _buildResults()),
-            if (_canConfirm && !compactSearch)
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    LayoutTokens.gr3,
-                    LayoutTokens.gr2,
-                    LayoutTokens.gr3,
-                    LayoutTokens.gr3,
-                  ),
-                  child: UiButton(
-                    label: l10n.commanderSelectConfirm,
-                    onPressed: _confirm,
+              // Results
+              Expanded(flex: compactSearch ? 4 : 3, child: _buildResults()),
+              if (_canConfirm && !compactSearch)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      LayoutTokens.gr3,
+                      LayoutTokens.gr2,
+                      LayoutTokens.gr3,
+                      LayoutTokens.gr3,
+                    ),
+                    child: UiButton(
+                      label: l10n.commanderSelectConfirm,
+                      onPressed: _confirm,
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -563,14 +571,18 @@ class _CommanderSelectScreenState extends ConsumerState<CommanderSelectScreen> {
       );
     }
     return GridView.builder(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         LayoutTokens.gr3,
         0,
         LayoutTokens.gr3,
         LayoutTokens.gr4,
       ),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: (MediaQuery.sizeOf(context).width / 156).floor().clamp(
+          2,
+          5,
+        ),
         childAspectRatio: 0.72,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,

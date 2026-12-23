@@ -30,7 +30,10 @@ Future<void> showAlbumCardViewer(
     barrierDismissible: true,
     barrierLabel: AppLocalizations.of(context).commonClose,
     barrierColor: Colors.black.withValues(alpha: 0.72),
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration:
+        MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
     pageBuilder:
         (context, _, __) => _CardViewerPage(
           name: name,
@@ -76,62 +79,72 @@ class _CardViewerPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final hasBack = backImageUrl != null && backImageUrl!.trim().isNotEmpty;
-    final maxHeight = size.height * (hasBack ? 0.66 : 0.74);
-    final maxWidth = size.width - 72;
-    var width = maxWidth;
-    var height = width * 88 / 63;
-    if (height > maxHeight) {
-      height = maxHeight;
-      width = height * 63 / 88;
-    }
-
     return Material(
       color: Colors.transparent,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).pop(),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _TiltingCard(
-                name: name,
-                imageUrl: imageUrl,
-                backImageUrl: backImageUrl,
-                width: width,
-                height: height,
-              ),
-              if (note != null && note!.isNotEmpty) ...[
-                SizedBox(height: LayoutTokens.gr3),
-                SizedBox(
-                  width: width,
-                  child: Text(
-                    note!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: FontTokens.body,
-                      fontWeight: FontWeight.w600,
-                    ),
+        child: SafeArea(
+          minimum: const EdgeInsets.all(16),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final hasBack = backImageUrl?.trim().isNotEmpty ?? false;
+              final captionWidth = math.min(400.0, bounds.maxWidth);
+              final reserve =
+                  (hasBack ? 64.0 : 0.0) +
+                  (note?.isNotEmpty == true ? 64.0 : 0.0) +
+                  (onAction != null ? 72.0 : 0.0);
+              final available = math.max(128.0, bounds.maxHeight - reserve);
+              final width = math.min(
+                bounds.maxWidth * 0.88,
+                math.min(available, bounds.maxHeight * .82) * 63 / 88,
+              );
+              final height = width * 88 / 63;
+              return Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _TiltingCard(
+                        name: name,
+                        imageUrl: imageUrl,
+                        backImageUrl: backImageUrl,
+                        width: width,
+                        height: height,
+                      ),
+                      if (note != null && note!.isNotEmpty) ...[
+                        SizedBox(height: LayoutTokens.gr3),
+                        SizedBox(
+                          width: captionWidth,
+                          child: Text(
+                            note!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: FontTokens.body,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (onAction != null && actionLabel != null) ...[
+                        SizedBox(height: LayoutTokens.gr3),
+                        SizedBox(
+                          width: captionWidth,
+                          child: UiButton(
+                            label: actionLabel!,
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              onAction!();
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
-              if (onAction != null && actionLabel != null) ...[
-                SizedBox(height: LayoutTokens.gr3),
-                SizedBox(
-                  width: width,
-                  child: UiButton(
-                    label: actionLabel!,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onAction!();
-                    },
-                  ),
-                ),
-              ],
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -244,6 +257,15 @@ class _TiltingCardState extends State<_TiltingCard>
 
   void _flip() {
     if (!widget.canFlip) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _spinSnap.stop();
+      _settle.stop();
+      setState(() {
+        _tilt = Offset.zero;
+        _spin = math.cos(_spin) < 0 ? 0 : math.pi;
+      });
+      return;
+    }
     _settle.stop();
     _spinSnap.stop();
     final n = _normalizedSpin(_spin);
@@ -256,7 +278,8 @@ class _TiltingCardState extends State<_TiltingCard>
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    const maxTilt = 0.42;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final maxTilt = reduce ? 0.0 : 0.42;
     final showingBack = math.cos(_spin) < 0;
     final transform =
         Matrix4.identity()
@@ -299,21 +322,31 @@ class _TiltingCardState extends State<_TiltingCard>
         GestureDetector(
           onTap: () {},
           onDoubleTap: widget.canFlip ? _flip : null,
-          onPanStart: (details) {
-            _settle.stop();
-            _spinSnap.stop();
-            setState(() => _tilt = _tiltFromLocal(details.localPosition));
-          },
-          onPanUpdate: (details) {
-            setState(() {
-              if (widget.canFlip) {
-                _spin += details.delta.dx * (math.pi / (widget.width * 0.72));
-              }
-              _tilt = _tiltFromLocal(details.localPosition);
-            });
-          },
-          onPanEnd: (_) => _release(),
-          onPanCancel: _release,
+          onPanStart:
+              reduce
+                  ? null
+                  : (details) {
+                    _settle.stop();
+                    _spinSnap.stop();
+                    setState(
+                      () => _tilt = _tiltFromLocal(details.localPosition),
+                    );
+                  },
+          onPanUpdate:
+              reduce
+                  ? null
+                  : (details) {
+                    setState(() {
+                      if (widget.canFlip) {
+                        _spin +=
+                            details.delta.dx *
+                            (math.pi / (widget.width * 0.72));
+                      }
+                      _tilt = _tiltFromLocal(details.localPosition);
+                    });
+                  },
+          onPanEnd: reduce ? null : (_) => _release(),
+          onPanCancel: reduce ? null : _release,
           child: Transform(
             alignment: Alignment.center,
             transform: transform,

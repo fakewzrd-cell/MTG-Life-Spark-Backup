@@ -112,7 +112,11 @@ class _GameFirstPlayerRollOverlayState extends State<GameFirstPlayerRollOverlay>
   Future<void> _doRoll() async {
     if (_myRoll != null || _rolling) return;
     setState(() => _rolling = true);
-    await _tumbleController.forward(from: 0);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    if (!reduce) {
+      await _tumbleController.forward(from: 0);
+    }
+    if (!mounted) return;
     final roll = _rand.nextInt(6) + 1;
     widget.onRoll(roll);
     setState(() {
@@ -120,7 +124,11 @@ class _GameFirstPlayerRollOverlayState extends State<GameFirstPlayerRollOverlay>
       _displayFace = roll;
       _rolling = false;
     });
-    await _landController.forward(from: 0);
+    if (reduce) {
+      _landController.value = 1;
+    } else {
+      await _landController.forward(from: 0);
+    }
   }
 
   @override
@@ -131,142 +139,147 @@ class _GameFirstPlayerRollOverlayState extends State<GameFirstPlayerRollOverlay>
     final othersRolled = widget.game.firstPlayerRolls.length;
     final totalPlayers = widget.game.players.length;
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: LayoutTokens.gr4,
-          vertical: LayoutTokens.gr3,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(Icons.casino, size: 44, color: colors.emphasis),
-              const SizedBox(height: LayoutTokens.gr3),
-              Text(
-                l10n.firstPlayerRollTitle,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LayoutTokens.gr4,
+            vertical: LayoutTokens.gr3,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(Icons.casino, size: 44, color: colors.emphasis),
+                const SizedBox(height: LayoutTokens.gr3),
+                Text(
+                  l10n.firstPlayerRollTitle,
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: LayoutTokens.gr1),
-              Text(
-                l10n.firstPlayerRollSubtitle,
-                style: TextStyle(color: colors.textSecondary, fontSize: 14),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: LayoutTokens.gr5),
-              Semantics(
-                button: true,
-                enabled: !hasRolled && !_rolling,
-                excludeSemantics: true,
-                label: l10n.firstPlayerRollDieA11y,
-                value:
-                    _rolling
-                        ? l10n.firstPlayerRollingA11y
-                        : hasRolled
-                        ? l10n.firstPlayerRolledA11y('$_myRoll')
-                        : l10n.firstPlayerNotRolledA11y,
-                child: GestureDetector(
-                  onTap: hasRolled || _rolling ? null : _doRoll,
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_wobble, _landScale]),
-                    builder: (context, child) {
-                      final wobbleAngle =
-                          _rolling ? _wobble.value * pi * 4 : 0.0;
-                      final tiltX =
-                          _rolling ? sin(_wobble.value * pi * 6) * 0.35 : 0.0;
-                      final scale = _rolling ? 1.0 : _landScale.value;
-                      return Transform(
-                        alignment: Alignment.center,
-                        transform:
-                            Matrix4.identity()
-                              ..setEntry(3, 2, 0.001)
-                              ..rotateX(tiltX)
-                              ..rotateZ(wobbleAngle),
-                        child: Transform.scale(scale: scale, child: child),
-                      );
-                    },
-                    child: _DieFace(
-                      value: _displayFace,
-                      colors: colors,
-                      highlighted: hasRolled,
+                const SizedBox(height: LayoutTokens.gr1),
+                Text(
+                  l10n.firstPlayerRollSubtitle,
+                  style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: LayoutTokens.gr5),
+                Semantics(
+                  button: true,
+                  enabled: !hasRolled && !_rolling,
+                  excludeSemantics: true,
+                  label: l10n.firstPlayerRollDieA11y,
+                  value:
+                      _rolling
+                          ? l10n.firstPlayerRollingA11y
+                          : hasRolled
+                          ? l10n.firstPlayerRolledA11y('$_myRoll')
+                          : l10n.firstPlayerNotRolledA11y,
+                  child: GestureDetector(
+                    onTap: hasRolled || _rolling ? null : _doRoll,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_wobble, _landScale]),
+                      builder: (context, child) {
+                        final wobbleAngle =
+                            _rolling ? _wobble.value * pi * 4 : 0.0;
+                        final tiltX =
+                            _rolling ? sin(_wobble.value * pi * 6) * 0.35 : 0.0;
+                        final scale = _rolling ? 1.0 : _landScale.value;
+                        return Transform(
+                          alignment: Alignment.center,
+                          transform:
+                              Matrix4.identity()
+                                ..setEntry(3, 2, 0.001)
+                                ..rotateX(tiltX)
+                                ..rotateZ(wobbleAngle),
+                          child: Transform.scale(scale: scale, child: child),
+                        );
+                      },
+                      child: _DieFace(
+                        value: _displayFace,
+                        colors: colors,
+                        highlighted: hasRolled,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: LayoutTokens.gr4),
-              if (hasRolled)
-                Semantics(
-                  liveRegion: true,
-                  label: l10n.firstPlayerYouRolledA11y('$_myRoll'),
-                  excludeSemantics: true,
-                  child: Text(
-                    l10n.firstPlayerYouRolled('$_myRoll'),
+                const SizedBox(height: LayoutTokens.gr4),
+                if (hasRolled)
+                  Semantics(
+                    liveRegion: true,
+                    label: l10n.firstPlayerYouRolledA11y('$_myRoll'),
+                    excludeSemantics: true,
+                    child: Text(
+                      l10n.firstPlayerYouRolled('$_myRoll'),
+                      style: TextStyle(
+                        color: colors.success,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                else if (_rolling)
+                  Text(
+                    l10n.firstPlayerRolling,
                     style: TextStyle(
-                      color: colors.success,
-                      fontSize: 18,
+                      color: colors.emphasis,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
+                  )
+                else
+                  Text(
+                    l10n.firstPlayerTapToRoll,
+                    style: TextStyle(color: colors.textSecondary, fontSize: 16),
                   ),
-                )
-              else if (_rolling)
-                Text(
-                  l10n.firstPlayerRolling,
-                  style: TextStyle(
-                    color: colors.emphasis,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                )
-              else
-                Text(
-                  l10n.firstPlayerTapToRoll,
-                  style: TextStyle(color: colors.textSecondary, fontSize: 16),
-                ),
-              const SizedBox(height: LayoutTokens.gr4),
-              _RollProgressList(game: widget.game),
-              const SizedBox(height: LayoutTokens.gr3),
-              Semantics(
-                label:
-                    widget.game.isHost
-                        ? l10n.firstPlayerHostProgressA11y(
-                          '$othersRolled',
-                          '$totalPlayers',
-                        )
-                        : hasRolled
-                        ? l10n.firstPlayerWaitingOthersA11y
-                        : l10n.firstPlayerRollToContinueA11y,
-                excludeSemantics: true,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: LayoutTokens.gr3,
-                    vertical: LayoutTokens.gr1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.backgroundSecondary,
-                    borderRadius: RadiusTokens.radiusXl,
-                  ),
-                  child: Text(
-                    widget.game.isHost
-                        ? l10n.firstPlayerHostProgress(
-                          '$othersRolled',
-                          '$totalPlayers',
-                        )
-                        : hasRolled
-                        ? l10n.firstPlayerWaitingOthers
-                        : l10n.firstPlayerTapDieAbove,
-                    style: TextStyle(color: colors.textSecondary, fontSize: 12),
-                    textAlign: TextAlign.center,
+                const SizedBox(height: LayoutTokens.gr4),
+                _RollProgressList(game: widget.game),
+                const SizedBox(height: LayoutTokens.gr3),
+                Semantics(
+                  label:
+                      widget.game.isHost
+                          ? l10n.firstPlayerHostProgressA11y(
+                            '$othersRolled',
+                            '$totalPlayers',
+                          )
+                          : hasRolled
+                          ? l10n.firstPlayerWaitingOthersA11y
+                          : l10n.firstPlayerRollToContinueA11y,
+                  excludeSemantics: true,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: LayoutTokens.gr3,
+                      vertical: LayoutTokens.gr1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.backgroundSecondary,
+                      borderRadius: RadiusTokens.radiusXl,
+                    ),
+                    child: Text(
+                      widget.game.isHost
+                          ? l10n.firstPlayerHostProgress(
+                            '$othersRolled',
+                            '$totalPlayers',
+                          )
+                          : hasRolled
+                          ? l10n.firstPlayerWaitingOthers
+                          : l10n.firstPlayerTapDieAbove,
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: 12,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -427,61 +440,63 @@ class TurnOrderRevealOverlay extends StatelessWidget {
     final firstId = order.isNotEmpty ? order.first : null;
     final placeLabels = _placeLabels(l10n);
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: LayoutTokens.gr4,
-          vertical: LayoutTokens.gr3,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Icon(Icons.emoji_events, size: 44, color: colors.emphasis),
-              const SizedBox(height: LayoutTokens.gr3),
-              Text(
-                l10n.firstPlayerTurnOrderTitle,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LayoutTokens.gr4,
+            vertical: LayoutTokens.gr3,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(Icons.emoji_events, size: 44, color: colors.emphasis),
+                const SizedBox(height: LayoutTokens.gr3),
+                Text(
+                  l10n.firstPlayerTurnOrderTitle,
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: LayoutTokens.gr1),
-              Text(
-                l10n.firstPlayerTurnOrderSubtitle,
-                style: TextStyle(color: colors.textSecondary, fontSize: 14),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: LayoutTokens.gr5),
-              ...List.generate(order.length, (index) {
-                final playerId = order[index];
-                final player = game.playerById(playerId);
-                final label =
-                    index < placeLabels.length
-                        ? placeLabels[index]
-                        : '${index + 1}';
-                final isFirst = playerId == firstId;
-                final isLocal = playerId == game.localPlayerId;
-                final roll = game.firstPlayerRolls[playerId];
-                return _TurnOrderSlotCard(
-                  placeLabel: label,
-                  username: player?.username ?? playerId,
-                  roll: roll,
-                  isFirst: isFirst,
-                  isLocal: isLocal,
-                  accent: player?.playerColor ?? colors.primaryAccent,
-                );
-              }),
-              const SizedBox(height: LayoutTokens.gr5),
-              FilledButton(
-                onPressed: onContinue,
-                child: Text(l10n.firstPlayerStartGame),
-              ),
-            ],
+                const SizedBox(height: LayoutTokens.gr1),
+                Text(
+                  l10n.firstPlayerTurnOrderSubtitle,
+                  style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: LayoutTokens.gr5),
+                ...List.generate(order.length, (index) {
+                  final playerId = order[index];
+                  final player = game.playerById(playerId);
+                  final label =
+                      index < placeLabels.length
+                          ? placeLabels[index]
+                          : '${index + 1}';
+                  final isFirst = playerId == firstId;
+                  final isLocal = playerId == game.localPlayerId;
+                  final roll = game.firstPlayerRolls[playerId];
+                  return _TurnOrderSlotCard(
+                    placeLabel: label,
+                    username: player?.username ?? playerId,
+                    roll: roll,
+                    isFirst: isFirst,
+                    isLocal: isLocal,
+                    accent: player?.playerColor ?? colors.primaryAccent,
+                  );
+                }),
+                const SizedBox(height: LayoutTokens.gr5),
+                FilledButton(
+                  onPressed: onContinue,
+                  child: Text(l10n.firstPlayerStartGame),
+                ),
+              ],
+            ),
           ),
         ),
       ),

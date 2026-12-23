@@ -87,7 +87,7 @@ class _MatchFlipCardState extends State<_MatchFlipCard>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: MotionTokens.slow,
+      duration: MotionTokens.cardFlip,
       value: widget.showBack ? 1 : 0,
     );
   }
@@ -464,7 +464,7 @@ class _ProfileFocusCarouselState extends State<ProfileFocusCarousel> {
         ),
         if (widget.showIndicator && count > 1)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: LayoutTokens.gr1),
             child: ListenableBuilder(
               listenable: _scroll,
               builder: (context, _) {

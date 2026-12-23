@@ -138,7 +138,10 @@ class _AnimatedXpInLevelLabelState extends State<_AnimatedXpInLevelLabel>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        final shown = _value.value.round().clamp(0, widget.xpNeeded);
+        final shown = (MediaQuery.disableAnimationsOf(context)
+                ? widget.targetXpInLevel
+                : _value.value.round())
+            .clamp(0, widget.xpNeeded);
         return Text(
           '$shown / ${widget.xpNeeded} XP',
           style: widget.style,
@@ -1482,7 +1485,10 @@ class _AnimatedDonutGaugeState extends State<_AnimatedDonutGauge>
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
-          final v = _fill.value.clamp(0.0, 1.0);
+          final v = (MediaQuery.disableAnimationsOf(context)
+                  ? widget.targetProgress
+                  : _fill.value)
+              .clamp(0.0, 1.0);
           return Stack(
             alignment: Alignment.center,
             children: [

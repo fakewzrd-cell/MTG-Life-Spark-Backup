@@ -296,12 +296,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return showGameBottomSheet<String>(
       context: context,
       builder: (ctx) {
-        return SafeArea(
+        return GameSheetBody(
+          scrollable: true,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final code in options)
                 ListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: Text(languageLabel(l10n, code)),
                   trailing:
                       code == current

@@ -215,7 +215,10 @@ class CommanderDamageBarButton extends StatelessWidget {
           onTap: enabled ? onTap : null,
           borderRadius: RadiusTokens.radiusLgIncreased,
           child: AnimatedContainer(
-            duration: MotionTokens.standard,
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : MotionTokens.standard,
             curve: Curves.easeOutCubic,
             constraints: const BoxConstraints(
               minHeight: LayoutTokens.minTapTarget,
@@ -805,7 +808,10 @@ class _DamageTrack extends StatelessWidget {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: LayoutTokens.gr3),
               child: AnimatedDefaultTextStyle(
-                duration: MotionTokens.standard,
+                duration:
+                    MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : MotionTokens.standard,
                 style: TextStyle(
                   color: color,
                   fontSize: 28,
@@ -860,7 +866,10 @@ class _DmgStepButton extends StatelessWidget {
                   : null,
           borderRadius: RadiusTokens.radiusPill,
           child: AnimatedContainer(
-            duration: MotionTokens.standard,
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : MotionTokens.standard,
             width: LayoutTokens.thumbTapTarget,
             height: LayoutTokens.thumbTapTarget,
             decoration: BoxDecoration(color: fill, shape: BoxShape.circle),

@@ -452,7 +452,10 @@ class _LifeEdgeStepStripState extends State<_LifeEdgeStepStrip> {
           },
           behavior: HitTestBehavior.opaque,
           child: AnimatedContainer(
-            duration: MotionTokens.fast,
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : MotionTokens.fast,
             curve: Curves.easeOut,
             color:
                 _pressed

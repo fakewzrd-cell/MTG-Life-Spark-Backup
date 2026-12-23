@@ -224,6 +224,7 @@ class _TablePoliticsSheet extends ConsumerWidget {
     final game = ref.watch(gameProvider);
     final l10n = AppLocalizations.of(context);
     return GameSheetBody(
+      scrollable: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -568,6 +569,7 @@ class _PlayerPickerSheet extends StatelessWidget {
     final colors = context.gameColors;
     final l10n = AppLocalizations.of(context);
     return GameSheetBody(
+      scrollable: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -16,6 +16,9 @@ class MotionTokens {
   /// Default element transition (200 ms).
   static const Duration standard = Duration(milliseconds: 200);
 
+  static const Duration cardFlip = Duration(milliseconds: 420);
+  static const Duration sheet = Duration(milliseconds: 240);
+
   /// Container / page transition (300 ms).
   static const Duration slow = Duration(milliseconds: 300);
 

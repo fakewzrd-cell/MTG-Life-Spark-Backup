@@ -90,7 +90,7 @@ class LibrarySegment extends StatelessWidget {
       duration:
           MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
-              : const Duration(milliseconds: 160),
+              : const Duration(milliseconds: 180),
 
       decoration: BoxDecoration(
         borderRadius: radius,
