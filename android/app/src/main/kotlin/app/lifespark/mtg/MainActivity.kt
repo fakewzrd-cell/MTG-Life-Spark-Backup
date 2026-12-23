@@ -10,6 +10,29 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val wearChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "app.lifespark.mtg/wear",
+        )
+        WearBridge.attach(wearChannel)
+        wearChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "publish" -> {
+                    val json = call.arguments as? String
+                    if (json == null) {
+                        result.error("bad_args", "Missing snapshot", null)
+                    } else {
+                        WearBridge.publish(applicationContext, json)
+                        result.success(null)
+                    }
+                }
+                "clear" -> {
+                    WearBridge.clear(applicationContext)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "app.lifespark.mtg/keyboard",
@@ -34,5 +57,10 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        WearBridge.detach()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 }

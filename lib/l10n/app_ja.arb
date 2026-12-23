@@ -1092,6 +1092,19 @@
   "oneViewCommanderDamageLabel": "統率者ダメージ",
   "oneViewTrackTurns": "ターンを管理",
   "oneViewTrackTurnsHint": "手番のプレイヤーを強調し、ターン操作を表示します。",
+  "oneViewWatchShare": "ウォッチと共有",
+  "oneViewWatchShareHint": "オンにするまでオフです。観戦でない限り、ウォッチはすべての席を変更できます。ターン追跡をオンにすることはありません。",
+  "oneViewWatchSpectator": "ウォッチを観戦にする",
+  "oneViewWatchSpectatorHint": "閲覧のみ。席は取りません。",
+  "oneViewWatchAssignSeat": "ウォッチが{name}を操作",
+  "oneViewWatchAssignSeatHint": "この席のライフ、毒、統率者ダメージ、カウンター。",
+  "@oneViewWatchAssignSeat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "oneViewAttackSwipe": "ドラッグしてダメージ",
   "oneViewAttackSwipeSubtitle": "ライフを長押ししてリングが出たら、対戦相手の上をドラッグして離します。自分の席に戻すとキャンセルできます。1点につき対象を1回タップします。",
   "oneViewAttackDamage": "ダメージ",

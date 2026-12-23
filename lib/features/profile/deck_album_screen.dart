@@ -2292,6 +2292,7 @@ class _PasteDeckListDialogState extends State<_PasteDeckListDialog> {
     final l10n = AppLocalizations.of(context);
     final colors = AppColorTokens.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.deckAlbumPasteTitle),
       content: SizedBox(
         width: 420,
@@ -2307,12 +2308,13 @@ class _PasteDeckListDialogState extends State<_PasteDeckListDialog> {
           decoration: InputDecoration(hintText: l10n.deckAlbumPasteHint),
         ),
       ),
+      actionsOverflowButtonSpacing: 8,
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.pop(context, _controller.text),
           child: Text(l10n.deckAlbumPasteAction),
         ),

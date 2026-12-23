@@ -529,6 +529,28 @@ class AppLocalizationsPt extends AppLocalizations {
       'Destaca o jogador ativo e mostra os controles de turno.';
 
   @override
+  String get oneViewWatchShare => 'Partilhar com o relógio';
+
+  @override
+  String get oneViewWatchShareHint =>
+      'Desligado até o ativar. O relógio pode alterar cada lugar, salvo no modo espectador. Nunca liga o seguimento de turnos.';
+
+  @override
+  String get oneViewWatchSpectator => 'Relógio como espectador';
+
+  @override
+  String get oneViewWatchSpectatorHint => 'Só leitura. Não ocupa um lugar.';
+
+  @override
+  String oneViewWatchAssignSeat(String name) {
+    return 'O relógio controla $name';
+  }
+
+  @override
+  String get oneViewWatchAssignSeatHint =>
+      'Vida, veneno, dano de comandante e marcadores deste lugar.';
+
+  @override
   String get oneViewAttackSwipe => 'Arrastar para causar dano';
 
   @override
@@ -4599,6 +4621,29 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get oneViewTrackTurnsHint =>
       'Destaca o jogador ativo e mostra os controles de turno.';
+
+  @override
+  String get oneViewWatchShare => 'Compartilhar com o relógio';
+
+  @override
+  String get oneViewWatchShareHint =>
+      'Desligado até você ativar. O relógio pode alterar cada assento, exceto no modo espectador. Nunca liga o acompanhamento de turnos.';
+
+  @override
+  String get oneViewWatchSpectator => 'Relógio como espectador';
+
+  @override
+  String get oneViewWatchSpectatorHint =>
+      'Somente leitura. Não ocupa um assento.';
+
+  @override
+  String oneViewWatchAssignSeat(String name) {
+    return 'O relógio controla $name';
+  }
+
+  @override
+  String get oneViewWatchAssignSeatHint =>
+      'Vida, veneno, dano de comandante e marcadores deste assento.';
 
   @override
   String get oneViewAttackSwipe => 'Arrastar para causar dano';

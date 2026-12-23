@@ -77,161 +77,165 @@ class OneViewSetupScreen extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: Stack(
+              child: Column(
                 children: [
-                  ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      LayoutTokens.shellPageInset,
-                      LayoutTokens.gr2,
-                      LayoutTokens.shellPageInset,
-                      _oneViewStartFooterHeight(context),
-                    ),
-                    children: [
-                      Text(
-                        l10n.oneViewPlayersLabel,
-                        style: TypographyTokens.sectionTitle(
-                          colors.textPrimary,
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        LayoutTokens.shellPageInset,
+                        LayoutTokens.gr2,
+                        LayoutTokens.shellPageInset,
+                        LayoutTokens.gr2,
+                      ),
+                      children: [
+                        Text(
+                          l10n.oneViewPlayersLabel,
+                          style: TypographyTokens.sectionTitle(
+                            colors.textPrimary,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: LayoutTokens.gr2),
-                      _EqualChoiceRow(
-                        choices: [
-                          for (var n = 1; n <= 6; n++)
-                            _EqualChoice(
-                              label: '$n',
-                              selected: config.maxPlayers == n,
-                              onTap: () => notifier.setPlayerCount(n),
-                            ),
-                        ],
-                      ),
-                      SizedBox(height: LayoutTokens.gr2),
-                      Center(
-                        child: SizedBox(
-                          width: 160,
-                          height: 90,
-                          child: buildOneViewSeatSplit(
-                            split:
-                                OneViewSeatLayout.defaultFor(
-                                  config.maxPlayers,
-                                ).split,
-                            tile:
-                                (_, upsideDown) => Padding(
-                                  padding: const EdgeInsets.all(2),
-                                  child: RotatedBox(
-                                    quarterTurns: upsideDown ? 2 : 0,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: colors.primaryAccent.withValues(
-                                          alpha: .20,
+                        SizedBox(height: LayoutTokens.gr2),
+                        _EqualChoiceRow(
+                          choices: [
+                            for (var n = 1; n <= 6; n++)
+                              _EqualChoice(
+                                label: '$n',
+                                selected: config.maxPlayers == n,
+                                onTap: () => notifier.setPlayerCount(n),
+                              ),
+                          ],
+                        ),
+                        SizedBox(height: LayoutTokens.gr2),
+                        Center(
+                          child: SizedBox(
+                            width: 160,
+                            height: 90,
+                            child: buildOneViewSeatSplit(
+                              split:
+                                  OneViewSeatLayout.defaultFor(
+                                    config.maxPlayers,
+                                  ).split,
+                              tile:
+                                  (_, upsideDown) => Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: RotatedBox(
+                                      quarterTurns: upsideDown ? 2 : 0,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: colors.primaryAccent
+                                              .withValues(alpha: .20),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
                                         ),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Align(
-                                        alignment: Alignment.bottomCenter,
-                                        child: Container(
-                                          margin: const EdgeInsets.all(4),
-                                          width: 10,
-                                          height: 2,
-                                          color: colors.primaryAccent,
+                                        child: Align(
+                                          alignment: Alignment.bottomCenter,
+                                          child: Container(
+                                            margin: const EdgeInsets.all(4),
+                                            width: 10,
+                                            height: 2,
+                                            color: colors.primaryAccent,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
+                            ),
                           ),
                         ),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(l10n.oneViewQuickGuests),
-                        value: quickGuests,
-                        onChanged:
-                            (value) =>
-                                ref.read(_quickGuestsProvider.notifier).state =
-                                    value,
-                      ),
-                      SizedBox(height: LayoutTokens.gr4),
-                      Text(
-                        l10n.hostFormat,
-                        style: TypographyTokens.sectionTitle(
-                          colors.textPrimary,
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(l10n.oneViewQuickGuests),
+                          value: quickGuests,
+                          onChanged:
+                              (value) =>
+                                  ref
+                                      .read(_quickGuestsProvider.notifier)
+                                      .state = value,
                         ),
-                      ),
-                      SizedBox(height: LayoutTokens.gr2),
-                      DropdownButtonFormField<GameFormat>(
-                        initialValue: config.format,
-                        isExpanded: true,
-                        items: [
-                          for (final format
-                              in GameFormatDetails.lobbyPickerOrder)
-                            DropdownMenuItem(
-                              value: format,
-                              child: Text(format.displayName),
-                            ),
-                        ],
-                        onChanged: (format) {
-                          if (format != null) {
-                            notifier.updateConfig(
-                              config.copyWith(
-                                format: format,
-                                startingLife: format.defaultStartingLife,
+                        SizedBox(height: LayoutTokens.gr4),
+                        Text(
+                          l10n.hostFormat,
+                          style: TypographyTokens.sectionTitle(
+                            colors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: LayoutTokens.gr2),
+                        DropdownButtonFormField<GameFormat>(
+                          initialValue: config.format,
+                          isExpanded: true,
+                          items: [
+                            for (final format
+                                in GameFormatDetails.lobbyPickerOrder)
+                              DropdownMenuItem(
+                                value: format,
+                                child: Text(format.displayName),
                               ),
-                            );
-                          }
-                        },
-                      ),
-                      SizedBox(height: LayoutTokens.gr4),
-                      Text(
-                        l10n.hostStartingLife,
-                        style: TypographyTokens.sectionTitle(
-                          colors.textPrimary,
-                        ),
-                      ),
-                      SizedBox(height: LayoutTokens.gr2),
-                      _EqualChoiceRow(
-                        choices: [
-                          for (final life in _presetLives)
-                            _EqualChoice(
-                              label: '$life',
-                              selected: config.startingLife == life,
-                              onTap: () => notifier.setStartingLife(life),
-                            ),
-                          _EqualChoice(
-                            label:
-                                !_presetLives.contains(config.startingLife)
-                                    ? '${config.startingLife}'
-                                    : null,
-                            icon:
-                                _presetLives.contains(config.startingLife)
-                                    ? Icons.add_rounded
-                                    : null,
-                            semanticsLabel: l10n.hostCustomEllipsis,
-                            selected:
-                                !_presetLives.contains(config.startingLife),
-                            onTap:
-                                () => _showCustomLifeDialog(
-                                  context,
-                                  current: config.startingLife,
-                                  onChanged: notifier.setStartingLife,
+                          ],
+                          onChanged: (format) {
+                            if (format != null) {
+                              notifier.updateConfig(
+                                config.copyWith(
+                                  format: format,
+                                  startingLife: format.defaultStartingLife,
                                 ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: LayoutTokens.gr4),
-                      Text(
-                        l10n.hostGameplay,
-                        style: TypographyTokens.sectionTitle(
-                          colors.textPrimary,
+                              );
+                            }
+                          },
                         ),
-                      ),
-                      SizedBox(height: LayoutTokens.gr2),
-                      _GameplayToggles(config: config, notifier: notifier),
-                    ],
+                        SizedBox(height: LayoutTokens.gr4),
+                        Text(
+                          l10n.hostStartingLife,
+                          style: TypographyTokens.sectionTitle(
+                            colors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: LayoutTokens.gr2),
+                        _EqualChoiceRow(
+                          choices: [
+                            for (final life in _presetLives)
+                              _EqualChoice(
+                                label: '$life',
+                                selected: config.startingLife == life,
+                                onTap: () => notifier.setStartingLife(life),
+                              ),
+                            _EqualChoice(
+                              label:
+                                  !_presetLives.contains(config.startingLife)
+                                      ? '${config.startingLife}'
+                                      : null,
+                              icon:
+                                  _presetLives.contains(config.startingLife)
+                                      ? Icons.add_rounded
+                                      : null,
+                              semanticsLabel: l10n.hostCustomEllipsis,
+                              selected:
+                                  !_presetLives.contains(config.startingLife),
+                              onTap:
+                                  () => _showCustomLifeDialog(
+                                    context,
+                                    current: config.startingLife,
+                                    onChanged: notifier.setStartingLife,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: LayoutTokens.gr4),
+                        Text(
+                          l10n.hostGameplay,
+                          style: TypographyTokens.sectionTitle(
+                            colors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: LayoutTokens.gr2),
+                        _GameplayToggles(config: config, notifier: notifier),
+                      ],
+                    ),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: LayoutTokens.shellDockInset(context),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: LayoutTokens.shellDockInset(context),
+                    ),
                     child: _OneViewStartBar(
                       label: l10n.oneViewStartTable,
                       onPressed: () {
@@ -287,16 +291,6 @@ class OneViewSetupScreen extends ConsumerWidget {
       },
     ).whenComplete(controller.dispose);
   }
-}
-
-/// Matches the online lobby glass bar: button, its padding, and the tab dock.
-/// The setup list uses this as bottom padding so Turn timer can scroll clear.
-double _oneViewStartFooterHeight(BuildContext context) {
-  const buttonHeight = 52.0;
-  return LayoutTokens.gr2 +
-      buttonHeight +
-      LayoutTokens.gr2 +
-      LayoutTokens.shellDockInset(context);
 }
 
 class _OneViewStartBar extends StatelessWidget {

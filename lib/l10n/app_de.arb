@@ -1092,6 +1092,19 @@
   "oneViewCommanderDamageLabel": "Commander-Schaden",
   "oneViewTrackTurns": "Züge verfolgen",
   "oneViewTrackTurnsHint": "Aktiven Spieler hervorheben und Zugsteuerung anzeigen.",
+  "oneViewWatchShare": "Mit der Uhr teilen",
+  "oneViewWatchShareHint": "Aus, bis du es einschaltest. Die Uhr kann jeden Sitz ändern, außer im Zuschauermodus. Sie aktiviert Zugverfolgung nie.",
+  "oneViewWatchSpectator": "Uhr als Zuschauer",
+  "oneViewWatchSpectatorHint": "Nur lesen. Belegt keinen Sitz.",
+  "oneViewWatchAssignSeat": "Uhr steuert {name}",
+  "oneViewWatchAssignSeatHint": "Lebenspunkte, Gift, Kommandeurschaden und Marken dieses Sitzes.",
+  "@oneViewWatchAssignSeat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "oneViewAttackSwipe": "Ziehen, um Schaden zu verursachen",
   "oneViewAttackSwipeSubtitle": "Halte deinen Lebenspunktestand gedrückt, bis der Ring erscheint. Ziehe über Gegner und lass los. Zurückziehen bricht ab. Tippe pro Punkt einmal auf das Ziel.",
   "oneViewAttackDamage": "Schaden",

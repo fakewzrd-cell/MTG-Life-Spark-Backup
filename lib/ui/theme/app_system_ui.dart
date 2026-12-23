@@ -12,12 +12,22 @@ const double kLargeScreenOrientationBreakpoint = 600;
 /// Phones stay portrait for table readability. Android 16 ignores orientation
 /// locks on large screens, so tablets, foldables, and desktop windows are left
 /// unrestricted and must use the app's responsive layouts.
+///
+/// Classify by the shortest side. A phone in landscape is wider than the
+/// breakpoint, but it is still a phone.
 List<DeviceOrientation> preferredOrientationsForLogicalWidth(double width) {
   if (width >= kLargeScreenOrientationBreakpoint) {
     return const <DeviceOrientation>[];
   }
   return const <DeviceOrientation>[DeviceOrientation.portraitUp];
 }
+
+List<DeviceOrientation> preferredOrientationsForLogicalSize(Size size) {
+  return preferredOrientationsForLogicalWidth(size.shortestSide);
+}
+
+bool isLargeLogicalScreen(Size size) =>
+    size.shortestSide >= kLargeScreenOrientationBreakpoint;
 
 /// Set while a screen, such as the One View table, allows every orientation.
 ///
@@ -61,9 +71,9 @@ abstract final class AppSystemUi {
 
   static Future<void> _applyOrientationForView(ui.FlutterView view) {
     final display = view.display;
-    final logicalWidth = display.size.width / display.devicePixelRatio;
+    final logicalSize = display.size / display.devicePixelRatio;
     return SystemChrome.setPreferredOrientations(
-      preferredOrientationsForLogicalWidth(logicalWidth),
+      preferredOrientationsForLogicalSize(logicalSize),
     );
   }
 
@@ -135,8 +145,8 @@ class _AppAdaptiveOrientationScopeState
   void _applyOrientation() {
     if (kIsWeb || !mounted) return;
     final display = View.of(context).display;
-    final logicalWidth = display.size.width / display.devicePixelRatio;
-    final isLargeScreen = logicalWidth >= kLargeScreenOrientationBreakpoint;
+    final logicalSize = display.size / display.devicePixelRatio;
+    final isLargeScreen = isLargeLogicalScreen(logicalSize);
     final apply = shouldApplyAppOrientationLock(
       orientationHeld: AppOrientationOverride.held,
       wasLargeScreen: _wasLargeScreen,
@@ -146,7 +156,7 @@ class _AppAdaptiveOrientationScopeState
     if (!apply) return;
     unawaited(
       SystemChrome.setPreferredOrientations(
-        preferredOrientationsForLogicalWidth(logicalWidth),
+        preferredOrientationsForLogicalSize(logicalSize),
       ),
     );
   }

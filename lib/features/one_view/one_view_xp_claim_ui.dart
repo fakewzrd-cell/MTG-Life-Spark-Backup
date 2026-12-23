@@ -59,6 +59,7 @@ class _XpClaimHandoffBodyState extends State<_XpClaimHandoffBody> {
     final isLast = _index >= widget.claims.length - 1;
 
     return GameSheetBody(
+      scrollable: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -100,7 +101,7 @@ class _XpClaimHandoffBodyState extends State<_XpClaimHandoffBody> {
                   ),
                   child: QrImageView(
                     data: item.payload,
-                    size: 220,
+                    size: oneViewQrSize(context),
                     backgroundColor: Colors.white,
                   ),
                 ),

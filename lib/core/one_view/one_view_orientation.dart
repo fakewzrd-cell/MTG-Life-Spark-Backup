@@ -13,8 +13,7 @@ abstract final class OneViewOrientation {
 
   static bool get tableIsActive => _tableActive;
 
-  static bool isLargeScreen(Size size) =>
-      size.shortestSide >= kLargeScreenOrientationBreakpoint;
+  static bool isLargeScreen(Size size) => isLargeLogicalScreen(size);
 
   static bool isPortrait(Size size) => size.height > size.width;
 
@@ -44,10 +43,9 @@ abstract final class OneViewOrientation {
         DeviceOrientation.portraitUp,
       ]);
     }
-    final logicalWidth =
-        view.display.size.width / view.display.devicePixelRatio;
+    final logicalSize = view.display.size / view.display.devicePixelRatio;
     return SystemChrome.setPreferredOrientations(
-      preferredOrientationsForLogicalWidth(logicalWidth),
+      preferredOrientationsForLogicalSize(logicalSize),
     );
   }
 }

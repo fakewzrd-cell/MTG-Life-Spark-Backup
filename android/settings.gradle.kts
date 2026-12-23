@@ -23,3 +23,8 @@ plugins {
 }
 
 include(":app")
+
+// Keep normal Flutter phone builds independent of the watch APK.
+if (providers.gradleProperty("withWear").isPresent) {
+    include(":wear")
+}

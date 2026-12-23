@@ -528,6 +528,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Highlight the active player and show turn controls.';
 
   @override
+  String get oneViewWatchShare => 'Share with watch';
+
+  @override
+  String get oneViewWatchShareHint =>
+      'Off until you enable it. The watch can change every seat unless spectator is on. It never turns Track Turns on.';
+
+  @override
+  String get oneViewWatchSpectator => 'Watch as spectator';
+
+  @override
+  String get oneViewWatchSpectatorHint => 'Read-only. Does not occupy a seat.';
+
+  @override
+  String oneViewWatchAssignSeat(String name) {
+    return 'Watch controls $name';
+  }
+
+  @override
+  String get oneViewWatchAssignSeatHint =>
+      'Life, poison, commander damage, and counters for this seat.';
+
+  @override
   String get oneViewAttackSwipe => 'Drag to deal damage';
 
   @override

@@ -1092,6 +1092,19 @@
   "oneViewCommanderDamageLabel": "Dano de comandante",
   "oneViewTrackTurns": "Acompanhar turnos",
   "oneViewTrackTurnsHint": "Destaca o jogador ativo e mostra os controles de turno.",
+  "oneViewWatchShare": "Partilhar com o relógio",
+  "oneViewWatchShareHint": "Desligado até o ativar. O relógio pode alterar cada lugar, salvo no modo espectador. Nunca liga o seguimento de turnos.",
+  "oneViewWatchSpectator": "Relógio como espectador",
+  "oneViewWatchSpectatorHint": "Só leitura. Não ocupa um lugar.",
+  "oneViewWatchAssignSeat": "O relógio controla {name}",
+  "oneViewWatchAssignSeatHint": "Vida, veneno, dano de comandante e marcadores deste lugar.",
+  "@oneViewWatchAssignSeat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "oneViewAttackSwipe": "Arrastar para causar dano",
   "oneViewAttackSwipeSubtitle": "Segure seu total de vida até aparecer o círculo. Arraste pelos oponentes e solte ou volte ao seu lugar para cancelar. Toque em cada alvo uma vez por ponto.",
   "oneViewAttackDamage": "Dano",

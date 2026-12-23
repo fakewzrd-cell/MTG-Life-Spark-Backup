@@ -622,6 +622,7 @@ class _AlbumNameDialogState extends State<_AlbumNameDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.collectionAlbumNameTitle),
       content: TextField(
         controller: _controller,
@@ -629,12 +630,13 @@ class _AlbumNameDialogState extends State<_AlbumNameDialog> {
         decoration: InputDecoration(hintText: l10n.collectionAlbumNameHint),
         onSubmitted: (_) => _save(),
       ),
+      actionsOverflowButtonSpacing: 8,
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),
-        TextButton(onPressed: _save, child: Text(l10n.commonSave)),
+        FilledButton(onPressed: _save, child: Text(l10n.commonSave)),
       ],
     );
   }
@@ -998,6 +1000,7 @@ class _CollectionPasteDialogState extends State<_CollectionPasteDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.collectionPasteTitle),
       content: SizedBox(
         width: 420,
@@ -1009,12 +1012,13 @@ class _CollectionPasteDialogState extends State<_CollectionPasteDialog> {
           decoration: InputDecoration(hintText: l10n.collectionPasteHint),
         ),
       ),
+      actionsOverflowButtonSpacing: 8,
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.commonCancel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.pop(context, _controller.text),
           child: Text(l10n.deckAlbumPasteAction),
         ),

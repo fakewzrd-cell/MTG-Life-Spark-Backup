@@ -531,6 +531,28 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aktiven Spieler hervorheben und Zugsteuerung anzeigen.';
 
   @override
+  String get oneViewWatchShare => 'Mit der Uhr teilen';
+
+  @override
+  String get oneViewWatchShareHint =>
+      'Aus, bis du es einschaltest. Die Uhr kann jeden Sitz ändern, außer im Zuschauermodus. Sie aktiviert Zugverfolgung nie.';
+
+  @override
+  String get oneViewWatchSpectator => 'Uhr als Zuschauer';
+
+  @override
+  String get oneViewWatchSpectatorHint => 'Nur lesen. Belegt keinen Sitz.';
+
+  @override
+  String oneViewWatchAssignSeat(String name) {
+    return 'Uhr steuert $name';
+  }
+
+  @override
+  String get oneViewWatchAssignSeatHint =>
+      'Lebenspunkte, Gift, Kommandeurschaden und Marken dieses Sitzes.';
+
+  @override
   String get oneViewAttackSwipe => 'Ziehen, um Schaden zu verursachen';
 
   @override

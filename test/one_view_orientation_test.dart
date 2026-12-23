@@ -7,6 +7,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('phones are not large screens; tablets at breakpoint are', () {
     expect(OneViewOrientation.isLargeScreen(const Size(390, 844)), isFalse);
+    expect(OneViewOrientation.isLargeScreen(const Size(844, 390)), isFalse);
     expect(
       OneViewOrientation.isLargeScreen(
         const Size(kLargeScreenOrientationBreakpoint, 1024),

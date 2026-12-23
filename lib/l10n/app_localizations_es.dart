@@ -529,6 +529,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'Resalta al jugador activo y muestra los controles de turno.';
 
   @override
+  String get oneViewWatchShare => 'Compartir con el reloj';
+
+  @override
+  String get oneViewWatchShareHint =>
+      'Apagado hasta que lo actives. El reloj puede cambiar cada asiento salvo en modo espectador. Nunca activa Seguir turnos.';
+
+  @override
+  String get oneViewWatchSpectator => 'Reloj como espectador';
+
+  @override
+  String get oneViewWatchSpectatorHint => 'Solo lectura. No ocupa un asiento.';
+
+  @override
+  String oneViewWatchAssignSeat(String name) {
+    return 'El reloj controla a $name';
+  }
+
+  @override
+  String get oneViewWatchAssignSeatHint =>
+      'Vida, veneno, daño de comandante y contadores de este asiento.';
+
+  @override
   String get oneViewAttackSwipe => 'Arrastrar para hacer daño';
 
   @override

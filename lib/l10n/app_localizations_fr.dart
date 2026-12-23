@@ -533,6 +533,29 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mettre en évidence le joueur actif et afficher les commandes de tour.';
 
   @override
+  String get oneViewWatchShare => 'Partager avec la montre';
+
+  @override
+  String get oneViewWatchShareHint =>
+      'Désactivé tant que vous ne l’activez pas. La montre peut modifier chaque siège sauf en mode spectateur. Elle n’active jamais le suivi des tours.';
+
+  @override
+  String get oneViewWatchSpectator => 'Montre en spectateur';
+
+  @override
+  String get oneViewWatchSpectatorHint =>
+      'Lecture seule. N’occupe pas de siège.';
+
+  @override
+  String oneViewWatchAssignSeat(String name) {
+    return 'La montre contrôle $name';
+  }
+
+  @override
+  String get oneViewWatchAssignSeatHint =>
+      'Points de vie, poison, blessures de commandant et marqueurs de ce siège.';
+
+  @override
   String get oneViewAttackSwipe => 'Glisser pour infliger des dégâts';
 
   @override

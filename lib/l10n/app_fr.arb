@@ -1092,6 +1092,19 @@
   "oneViewCommanderDamageLabel": "Dégâts de commandant",
   "oneViewTrackTurns": "Suivre les tours",
   "oneViewTrackTurnsHint": "Mettre en évidence le joueur actif et afficher les commandes de tour.",
+  "oneViewWatchShare": "Partager avec la montre",
+  "oneViewWatchShareHint": "Désactivé tant que vous ne l’activez pas. La montre peut modifier chaque siège sauf en mode spectateur. Elle n’active jamais le suivi des tours.",
+  "oneViewWatchSpectator": "Montre en spectateur",
+  "oneViewWatchSpectatorHint": "Lecture seule. N’occupe pas de siège.",
+  "oneViewWatchAssignSeat": "La montre contrôle {name}",
+  "oneViewWatchAssignSeatHint": "Points de vie, poison, blessures de commandant et marqueurs de ce siège.",
+  "@oneViewWatchAssignSeat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "oneViewAttackSwipe": "Glisser pour infliger des dégâts",
   "oneViewAttackSwipeSubtitle": "Maintenez votre total de vie jusqu’à voir le cercle. Glissez sur les adversaires et relâchez, ou revenez à votre place pour annuler. Touchez chaque cible une fois par point.",
   "oneViewAttackDamage": "Dégâts",

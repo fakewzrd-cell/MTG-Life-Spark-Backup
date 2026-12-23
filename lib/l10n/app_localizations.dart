@@ -1053,6 +1053,42 @@ abstract class AppLocalizations {
   /// **'Highlight the active player and show turn controls.'**
   String get oneViewTrackTurnsHint;
 
+  /// No description provided for @oneViewWatchShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with watch'**
+  String get oneViewWatchShare;
+
+  /// No description provided for @oneViewWatchShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off until you enable it. The watch can change every seat unless spectator is on. It never turns Track Turns on.'**
+  String get oneViewWatchShareHint;
+
+  /// No description provided for @oneViewWatchSpectator.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch as spectator'**
+  String get oneViewWatchSpectator;
+
+  /// No description provided for @oneViewWatchSpectatorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only. Does not occupy a seat.'**
+  String get oneViewWatchSpectatorHint;
+
+  /// No description provided for @oneViewWatchAssignSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch controls {name}'**
+  String oneViewWatchAssignSeat(String name);
+
+  /// No description provided for @oneViewWatchAssignSeatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Life, poison, commander damage, and counters for this seat.'**
+  String get oneViewWatchAssignSeatHint;
+
   /// No description provided for @oneViewAttackSwipe.
   ///
   /// In en, this message translates to:

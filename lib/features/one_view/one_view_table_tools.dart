@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/game/game_session_events.dart';
 import '../../core/one_view/one_view_state.dart';
+import '../../core/one_view/one_view_wear_sync.dart';
 import '../../features/game/widgets/table_tool_result_overlay.dart';
 import '../../features/game/widgets/team_colors.dart';
 import '../../l10n/app_localizations.dart';
@@ -28,6 +29,8 @@ Future<void> showOneViewSettingsSheet(
           final trackTurns = ref.watch(
             oneViewProvider.select((s) => s.trackTurns),
           );
+          final wear = ref.watch(oneViewWearShareProvider);
+          final wearShare = ref.read(oneViewWearShareProvider.notifier);
           final notifier = ref.read(oneViewProvider.notifier);
           final l10n = AppLocalizations.of(context);
           bool autoKoAll() =>
@@ -120,6 +123,23 @@ Future<void> showOneViewSettingsSheet(
                                 v ? config.turnTimeLimitSeconds : null,
                           ),
                         ),
+                  ),
+                tile(
+                  title: l10n.oneViewWatchShare,
+                  subtitle: l10n.oneViewWatchShareHint,
+                  value: wear.sharing,
+                  onChanged:
+                      (v) => wearShare.setSharing(
+                        v,
+                        matchId: v ? ref.read(oneViewProvider).matchId : null,
+                      ),
+                ),
+                if (wear.sharing)
+                  tile(
+                    title: l10n.oneViewWatchSpectator,
+                    subtitle: l10n.oneViewWatchSpectatorHint,
+                    value: wear.spectator,
+                    onChanged: wearShare.setSpectator,
                   ),
               ],
             ),

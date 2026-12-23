@@ -18,6 +18,14 @@ void main() {
       expect(preferredOrientationsForLogicalWidth(1280), isEmpty);
     });
 
+    test('a phone in landscape stays a compact display', () {
+      expect(preferredOrientationsForLogicalSize(const Size(780, 360)), const [
+        DeviceOrientation.portraitUp,
+      ]);
+      expect(isLargeLogicalScreen(const Size(780, 360)), isFalse);
+      expect(isLargeLogicalScreen(const Size(800, 1280)), isTrue);
+    });
+
     test('a held table does not lock portrait on the way back', () {
       expect(
         shouldApplyAppOrientationLock(

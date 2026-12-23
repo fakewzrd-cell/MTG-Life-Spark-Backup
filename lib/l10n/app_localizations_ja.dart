@@ -510,6 +510,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oneViewTrackTurnsHint => '手番のプレイヤーを強調し、ターン操作を表示します。';
 
   @override
+  String get oneViewWatchShare => 'ウォッチと共有';
+
+  @override
+  String get oneViewWatchShareHint =>
+      'オンにするまでオフです。観戦でない限り、ウォッチはすべての席を変更できます。ターン追跡をオンにすることはありません。';
+
+  @override
+  String get oneViewWatchSpectator => 'ウォッチを観戦にする';
+
+  @override
+  String get oneViewWatchSpectatorHint => '閲覧のみ。席は取りません。';
+
+  @override
+  String oneViewWatchAssignSeat(String name) {
+    return 'ウォッチが$nameを操作';
+  }
+
+  @override
+  String get oneViewWatchAssignSeatHint => 'この席のライフ、毒、統率者ダメージ、カウンター。';
+
+  @override
   String get oneViewAttackSwipe => 'ドラッグしてダメージ';
 
   @override

@@ -5,6 +5,12 @@ import '../../ui/theme/app_color_tokens.dart';
 import '../../shared/utils/profile_avatar_storage.dart';
 import '../game/widgets/game_modal_chrome.dart';
 
+/// QR codes shrink in landscape so pairing and claim sheets stay on screen.
+double oneViewQrSize(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width > size.height ? 148 : 220;
+}
+
 /// Typography and transitions scoped to the shared-phone flow.
 abstract final class OneViewChrome {
   static ButtonStyle destructiveAction(BuildContext context) {

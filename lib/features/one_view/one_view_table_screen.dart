@@ -20,6 +20,7 @@ import '../../core/one_view/one_view_orientation.dart';
 import '../../core/one_view/one_view_finalization.dart';
 import '../../core/one_view/one_view_sit_code.dart';
 import '../../core/one_view/one_view_state.dart';
+import '../../core/one_view/one_view_wear_sync.dart';
 import '../../core/persistence/providers.dart';
 import '../../features/game/widgets/game_modal_chrome.dart';
 import '../../l10n/app_localizations.dart';
@@ -88,13 +89,13 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
   Size? _displaySize;
   var _restoring = true;
   OneViewResumeStatus? _resumeBlock;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WakelockPlus.enable();
     unawaited(OneViewKeyboardLayout.hold());
+    ref.read(oneViewWearSyncProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _applyTableOrientation();
       unawaited(_restoreSession());
@@ -1281,6 +1282,34 @@ class _OneViewTableScreenState extends ConsumerState<OneViewTableScreen>
                                   ],
                                 ),
                             ],
+                            for (final item in [
+                              ('energy', l10n.dialsLabelEnergy),
+                              ('experience', l10n.dialsLabelExp),
+                              ('rad', l10n.dialsLabelRad),
+                              ('treasure', l10n.dialsLabelTreasure),
+                              ('blood', l10n.dialsLabelBlood),
+                              ('clue', l10n.dialsLabelClue),
+                            ])
+                              if ((live.extraCounters[item.$1] ?? 0) != 0)
+                                _SeatCounterRow(
+                                  label: item.$2,
+                                  value: live.extraCounters[item.$1] ?? 0,
+                                  lethal: false,
+                                  minusLabel: l10n.lifeA11yDecrease,
+                                  plusLabel: l10n.lifeA11yIncrease,
+                                  onMinus:
+                                      () => notifier.adjustExtraCounter(
+                                        index,
+                                        item.$1,
+                                        -1,
+                                      ),
+                                  onPlus:
+                                      () => notifier.adjustExtraCounter(
+                                        index,
+                                        item.$1,
+                                        1,
+                                      ),
+                                ),
                             OneViewMenuAction(
                               icon: Icons.add_circle_outline_rounded,
                               label: l10n.dialsAddCounterTitle,
@@ -3293,6 +3322,7 @@ Future<void> showOneViewSitCodeSheet(
     context: context,
     builder: (ctx) {
       return GameSheetBody(
+        scrollable: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3312,7 +3342,7 @@ Future<void> showOneViewSitCodeSheet(
               ),
               child: QrImageView(
                 data: payload,
-                size: 220,
+                size: oneViewQrSize(ctx),
                 backgroundColor: Colors.white,
               ),
             ),
@@ -3353,6 +3383,7 @@ Future<void> showOneViewPairingSheet(
     context: context,
     builder: (ctx) {
       return GameSheetBody(
+        scrollable: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3372,7 +3403,7 @@ Future<void> showOneViewPairingSheet(
               ),
               child: QrImageView(
                 data: payload,
-                size: 220,
+                size: oneViewQrSize(ctx),
                 backgroundColor: Colors.white,
               ),
             ),

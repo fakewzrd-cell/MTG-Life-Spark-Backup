@@ -246,6 +246,19 @@
   "oneViewCommanderDamageLabel": "Commander damage",
   "oneViewTrackTurns": "Track turns",
   "oneViewTrackTurnsHint": "Highlight the active player and show turn controls.",
+  "oneViewWatchShare": "Share with watch",
+  "oneViewWatchShareHint": "Off until you enable it. The watch can change every seat unless spectator is on. It never turns Track Turns on.",
+  "oneViewWatchSpectator": "Watch as spectator",
+  "oneViewWatchSpectatorHint": "Read-only. Does not occupy a seat.",
+  "oneViewWatchAssignSeat": "Watch controls {name}",
+  "oneViewWatchAssignSeatHint": "Life, poison, commander damage, and counters for this seat.",
+  "@oneViewWatchAssignSeat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "oneViewAttackSwipe": "Drag to deal damage",
   "oneViewAttackSwipeSubtitle": "Hold your life total until the ring appears. Drag across opponents and release, or return to your seat to cancel. Tap each target once per point.",
   "oneViewAttackDamage": "Damage",

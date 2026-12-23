@@ -5,7 +5,6 @@ import '../../../shared/utils/game_haptics.dart';
 import '../../../ui/tokens/font_tokens.dart';
 import '../../../ui/tokens/layout_tokens.dart';
 import 'game_modal_chrome.dart';
-import 'game_ui_tokens.dart';
 import 'game_colors.dart';
 
 Future<void> showCounterAdjustSheet(
@@ -89,6 +88,7 @@ class _CounterAdjustSheetState extends State<CounterAdjustSheet> {
     final colors = context.gameColors;
     final l10n = AppLocalizations.of(context);
     return GameSheetBody(
+      scrollable: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -125,41 +125,27 @@ class _CounterAdjustSheetState extends State<CounterAdjustSheet> {
             ],
           ),
           SizedBox(height: LayoutTokens.gr2),
-          TextButton(
+          OutlinedButton(
             onPressed: _value == 0 ? null : _resetToZero,
-            child: Text(
-              l10n.counterResetToZero,
-              style: TextStyle(
-                color:
-                    _value == 0
-                        ? colors.textSecondary.withValues(alpha: 0.45)
-                        : colors.error,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            style: OutlinedButton.styleFrom(foregroundColor: colors.error),
+            child: Text(l10n.counterResetToZero),
           ),
           if (widget.onRemove != null) ...[
-            SizedBox(height: LayoutTokens.gr0),
-            TextButton(
+            const SizedBox(height: 8),
+            OutlinedButton(
               onPressed: () {
                 context.gameHapticSelection();
                 final remove = widget.onRemove;
                 Navigator.pop(context);
                 remove?.call();
               },
-              child: Text(
-                l10n.dialsRemoveFromStrip,
-                style: TextStyle(
-                  color: colors.error,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              style: OutlinedButton.styleFrom(foregroundColor: colors.error),
+              child: Text(l10n.dialsRemoveFromStrip),
             ),
           ],
-          SizedBox(height: LayoutTokens.gr1),
-          TextButton(
+          const SizedBox(height: 8),
+          FilledButton(
             onPressed: () => Navigator.pop(context),
-            style: GameUiTokens.sheetSecondaryButton(context.gameColors),
             child: Text(l10n.counterDone),
           ),
         ],

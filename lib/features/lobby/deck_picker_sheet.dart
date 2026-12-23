@@ -87,7 +87,7 @@ Future<void> showDeckPickerSheet(
                       ),
                     ),
                     SizedBox(height: LayoutTokens.gr2),
-                    TextButton(
+                    FilledButton(
                       onPressed: () {
                         Navigator.pop(ctx);
                         ctx.go(AppRoutes.decks);

@@ -23,6 +23,7 @@ import 'core/persistence/feedback_repository.dart';
 import 'core/persistence/match_repository.dart';
 import 'core/persistence/profile_repository.dart';
 import 'core/one_view/one_view_issuer.dart';
+import 'core/one_view/one_view_wear_sync.dart';
 import 'core/persistence/providers.dart';
 import 'core/debug/web_logo_splash.dart';
 import 'core/network/session_connection_guard.dart';
@@ -375,6 +376,7 @@ class MgtLifeSparkApp extends ConsumerWidget {
     final darkTheme = ref.watch(appDarkThemeProvider);
     final themeMode = ref.watch(themeModeProvider);
     ref.watch(settingsRevisionProvider);
+    ref.watch(oneViewWearSyncProvider);
     final locale = localeFromPreference(
       ref.watch(settingsRepositoryProvider).settings.localeCode,
     );

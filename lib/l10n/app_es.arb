@@ -1092,6 +1092,19 @@
   "oneViewCommanderDamageLabel": "Daño de comandante",
   "oneViewTrackTurns": "Seguir turnos",
   "oneViewTrackTurnsHint": "Resalta al jugador activo y muestra los controles de turno.",
+  "oneViewWatchShare": "Compartir con el reloj",
+  "oneViewWatchShareHint": "Apagado hasta que lo actives. El reloj puede cambiar cada asiento salvo en modo espectador. Nunca activa Seguir turnos.",
+  "oneViewWatchSpectator": "Reloj como espectador",
+  "oneViewWatchSpectatorHint": "Solo lectura. No ocupa un asiento.",
+  "oneViewWatchAssignSeat": "El reloj controla a {name}",
+  "oneViewWatchAssignSeatHint": "Vida, veneno, daño de comandante y contadores de este asiento.",
+  "@oneViewWatchAssignSeat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "oneViewAttackSwipe": "Arrastrar para hacer daño",
   "oneViewAttackSwipeSubtitle": "Mantén pulsado tu total de vidas hasta ver el círculo. Arrastra sobre tus rivales y suelta o vuelve a tu asiento para cancelar. Toca cada objetivo una vez por punto.",
   "oneViewAttackDamage": "Daño",

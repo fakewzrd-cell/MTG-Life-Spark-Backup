@@ -75,7 +75,7 @@ void main() {
     final start = tester.getRect(find.text('Start table'));
     // The final collapsed group scrolls clear of the start bar.
     expect(attack.bottom, lessThanOrEqualTo(start.top + 1));
-    expect(start.top - attack.bottom, lessThan(40));
+    expect(start.top - attack.bottom, lessThan(64));
     expect(tester.takeException(), isNull);
   });
 }

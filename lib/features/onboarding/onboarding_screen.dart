@@ -125,13 +125,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               : l10n.onboardingNext,
                       onPressed: () => _next(slides.length),
                     ),
-                    TextButton(
+                    SizedBox(height: LayoutTokens.gr2),
+                    UiButton(
+                      label: l10n.onboardingSkip,
+                      variant: UiButtonVariant.secondary,
                       onPressed: _finish,
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.textSecondary,
-                        minimumSize: const Size(0, LayoutTokens.minTapTarget),
-                      ),
-                      child: Text(l10n.onboardingSkip),
                     ),
                   ],
                 ),
