@@ -228,7 +228,7 @@ class OneViewXpClaim {
       final signatureBytes = base64Decode(claim.signature);
       if (signatureBytes.length != 64) return false;
       final algorithm = Ed25519();
-      return algorithm.verify(
+      return await algorithm.verify(
         utf8.encode(canonicalJson(signedPayload)),
         signature: Signature(
           signatureBytes,

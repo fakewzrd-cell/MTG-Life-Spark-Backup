@@ -16,10 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # GitHub's Ubuntu runners now default to Java 25, which Gradle 8.14 cannot use.
+      # The Android app already compiles with Java 17.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+
+      - name: Point Flutter at Java 17
+        run: flutter config --jdk-dir "$JAVA_HOME"
 
       - name: Install dependencies
         run: flutter pub get
