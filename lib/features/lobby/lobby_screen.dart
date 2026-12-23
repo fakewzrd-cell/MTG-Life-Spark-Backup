@@ -803,24 +803,12 @@ class _ConfigSection extends ConsumerWidget {
             ),
           ),
           SizedBox(height: LayoutTokens.gr2),
-          ExpansionTile(
-            initiallyExpanded:
-                config.teamsEnabled ||
-                config.planechaseEnabled ||
-                config.archenemyEnabled ||
-                config.bountyEnabled ||
-                config.phasesEnabled ||
-                config.trackTurnDuration,
-            tilePadding: EdgeInsets.zero,
-            shape: const Border(),
-            collapsedShape: const Border(),
-            leading: Icon(Icons.tune_rounded, color: colors.primaryAccent),
-            title: Text(
-              l10n.hostGameplay,
-              style: TypographyTokens.sectionTitle(colors.textPrimary),
-            ),
-            children: [_GameplayToggles(config: config, notifier: notifier)],
+          Text(
+            l10n.hostGameplay,
+            style: TypographyTokens.sectionTitle(colors.textPrimary),
           ),
+          SizedBox(height: LayoutTokens.gr2),
+          _GameplayToggles(config: config, notifier: notifier),
         ],
       ),
     );

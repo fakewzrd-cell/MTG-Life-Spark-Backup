@@ -127,14 +127,17 @@ class _MatchFlipCardState extends State<_MatchFlipCard>
               Matrix4.identity()
                 ..setEntry(3, 2, 0.0012)
                 ..rotateY(angle),
-          child:
-              showBackFace
-                  ? Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.rotationY(math.pi),
-                    child: widget.back,
-                  )
-                  : widget.front,
+          child: ProfileCarouselCard(
+            padding: EdgeInsets.zero,
+            child:
+                showBackFace
+                    ? Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.rotationY(math.pi),
+                      child: widget.back,
+                    )
+                    : widget.front,
+          ),
         );
       },
     );
@@ -379,10 +382,12 @@ class ProfileFocusCarousel extends StatefulWidget {
     super.key,
     required this.height,
     required this.children,
+    this.showIndicator = true,
   });
 
   final double height;
   final List<Widget> children;
+  final bool showIndicator;
 
   @override
   State<ProfileFocusCarousel> createState() => _ProfileFocusCarouselState();
@@ -457,7 +462,7 @@ class _ProfileFocusCarouselState extends State<ProfileFocusCarousel> {
             },
           ),
         ),
-        if (count > 1)
+        if (widget.showIndicator && count > 1)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: ListenableBuilder(
@@ -1679,43 +1684,37 @@ class _ProfileRecentMatchCardState
         return SizedBox(
           width: slotWidth,
           height: slotHeight,
-          child: ProfileCarouselCard(
-            padding: EdgeInsets.zero,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap:
-                    _expanded ? null : () => setState(() => _expanded = true),
-                borderRadius: _kProfileCarouselCardRadius,
-                child: SizedBox(
-                  height: slotHeight,
-                  width: double.infinity,
-                  child: _MatchFlipCard(
-                    showBack: _expanded,
-                    front: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _recentMatchCommanderArt(context, commanderImageUrl),
-                        profileArtCardVignette(),
-                        summaryForeground(),
-                      ],
-                    ),
-                    back: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        const ColoredBox(color: Color(0xF2101018)),
-                        Padding(
-                          padding: EdgeInsets.all(innerPad),
-                          child: SizedBox(
-                            height: expandedInnerH,
-                            width: double.infinity,
-                            child: ClipRect(
-                              child: detailsColumn(expandedInnerH),
-                            ),
-                          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _expanded ? null : () => setState(() => _expanded = true),
+              borderRadius: _kProfileCarouselCardRadius,
+              child: SizedBox(
+                height: slotHeight,
+                width: double.infinity,
+                child: _MatchFlipCard(
+                  showBack: _expanded,
+                  front: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _recentMatchCommanderArt(context, commanderImageUrl),
+                      profileArtCardVignette(),
+                      summaryForeground(),
+                    ],
+                  ),
+                  back: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const ColoredBox(color: Color(0xF2101018)),
+                      Padding(
+                        padding: EdgeInsets.all(innerPad),
+                        child: SizedBox(
+                          height: expandedInnerH,
+                          width: double.infinity,
+                          child: ClipRect(child: detailsColumn(expandedInnerH)),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),

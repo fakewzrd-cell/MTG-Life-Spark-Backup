@@ -6,6 +6,7 @@ import 'package:mgt_life_spark/core/persistence/providers.dart';
 import 'package:mgt_life_spark/features/feedback/feedback_screen.dart';
 import 'package:mgt_life_spark/features/profile/deck_stats_view.dart';
 import 'package:mgt_life_spark/features/profile/profile_carousel_sections.dart';
+import 'package:mgt_life_spark/features/profile/ranks_info_sheet.dart';
 import 'package:mgt_life_spark/ui/theme/app_color_tokens.dart';
 import 'package:mgt_life_spark/ui/theme/app_theme.dart';
 import 'support/test_l10n.dart';
@@ -126,5 +127,66 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('15:45'), findsWidgets);
     expect(find.text('Hosted'), findsWidgets);
+    await tester.tap(find.text('Show more').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(
+      find.ancestor(
+        of: find.byType(ProfileCarouselCard).first,
+        matching: find.byType(Transform),
+      ),
+      findsWidgets,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('ranks fit a short screen and scroll through the last tier', (
+    tester,
+  ) async {
+    await phone(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder:
+              (context) => TextButton(
+                onPressed: () => showRanksInfoSheet(context, currentLevel: 100),
+                child: const Text('Ranks'),
+              ),
+        ),
+      ),
+    );
+    tester.view.physicalSize = const Size(640, 320);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ranks'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.textContaining('· you'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· you').hitTestable(), findsOneWidget);
+  });
+  testWidgets('player stats carousel can hide the scroll indicator', (
+    tester,
+  ) async {
+    await phone(
+      tester,
+      const Scaffold(
+        body: ProfileFocusCarousel(
+          height: 180,
+          showIndicator: false,
+          children: [
+            SizedBox(width: 220, child: Text('One')),
+            SizedBox(width: 220, child: Text('Two')),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('One'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SizedBox && widget.width == 64 && widget.height == 4,
+      ),
+      findsNothing,
+    );
   });
 }

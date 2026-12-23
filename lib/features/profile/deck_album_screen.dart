@@ -20,12 +20,14 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/utils/deck_style_l10n.dart';
 import '../../shared/widgets/deck_shuffle_overlay.dart';
 import '../../shared/widgets/mana_cost_pips.dart';
+import '../../ui/components/frosted_icon_button.dart';
 import '../../ui/components/ui_app_bar.dart';
 import '../../ui/components/ui_button.dart';
 import '../../ui/components/ui_snack_bar.dart';
 import '../../ui/theme/app_color_tokens.dart';
 import '../../ui/tokens/font_tokens.dart';
 import '../../ui/tokens/layout_tokens.dart';
+import '../../ui/tokens/typography_tokens.dart';
 import '../../ui/tokens/opacity_tokens.dart';
 import '../../ui/tokens/radius_tokens.dart';
 import '../game/widgets/game_modal_chrome.dart';
@@ -51,7 +53,7 @@ class _DeckAlbumScreenState extends ConsumerState<DeckAlbumScreen> {
   Map<String, ScryfallCard> _cards = const {};
   var _loadingCards = false;
   var _missing = false;
-
+  var _showTitle = false;
   var _showStats = false;
   final _sideboardKey = GlobalKey();
   BracketAssessment? _bracket;
@@ -740,17 +742,50 @@ class _DeckAlbumScreenState extends ConsumerState<DeckAlbumScreen> {
     final colors = AppColorTokens.of(context);
     final deck = _deck;
 
+    final coverBleeds = deck != null && !_showTitle;
     return Scaffold(
       resizeToAvoidBottomInset: false,
+      extendBodyBehindAppBar: deck != null,
       appBar: UiAppBar(
-        title: deck?.displayName ?? l10n.deckAlbumTitle,
+        backgroundColor: coverBleeds ? Colors.transparent : null,
+        automaticallyImplyLeading: !coverBleeds,
+        leading:
+            coverBleeds
+                ? Center(
+                  child: FrostedIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () {
+                      if (context.canPop()) context.pop();
+                    },
+                  ),
+                )
+                : null,
+        title:
+            deck == null
+                ? l10n.deckAlbumTitle
+                : _showTitle
+                ? deck.displayName
+                : null,
         actions: [
           if (deck != null)
-            IconButton(
-              icon: const Icon(Icons.more_horiz),
-              tooltip: l10n.deckAlbumOptions,
-              onPressed: _openOptions,
-            ),
+            coverBleeds
+                ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: FrostedIconButton(
+                      icon: Icons.more_horiz,
+                      tooltip: l10n.deckAlbumOptions,
+                      onPressed: _openOptions,
+                    ),
+                  ),
+                )
+                : IconButton(
+                  tooltip: l10n.deckAlbumOptions,
+                  onPressed: _openOptions,
+                  icon: const Icon(Icons.more_horiz),
+                ),
         ],
       ),
       body:
@@ -772,41 +807,54 @@ class _DeckAlbumScreenState extends ConsumerState<DeckAlbumScreen> {
               ? const Center(child: CircularProgressIndicator())
               : Stack(
                 children: [
-                  TweenAnimationBuilder<double>(
-                    duration:
-                        MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 200),
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    curve: Curves.easeOut,
-                    builder:
-                        (_, t, child) => Transform.translate(
-                          offset: Offset(0, 6 * (1 - t)),
-                          child: Opacity(opacity: t, child: child),
-                        ),
-                    child: _AlbumBody(
-                      deck: deck,
-                      entries: _visibleEntries(deck, _entries),
-                      cards: _cards,
-                      loadingCards: _loadingCards,
-                      bracket: _bracket,
-                      meta: _meta,
-                      fits: _fits,
-                      listing: ref.watch(albumListingProvider),
-                      onListing: (value) {
-                        ref.read(albumListingProvider.notifier).state = value;
-                      },
-                      onOpenFit: _openSuggestion,
-                      onCount: _changeCount,
-                      onMoveCopy: _moveCopy,
-                      onRevealSideboard: _revealSideboard,
-                      sideboardKey: _sideboardKey,
-                      onPickBracket: _pickBracket,
-                      onEditFace: _editFace,
-                      onClearFace: _clearFace,
-                      showStats: _showStats,
-                      onShowStats:
-                          (value) => setState(() => _showStats = value),
+                  NotificationListener<ScrollNotification>(
+                    onNotification: (notification) {
+                      if (notification.depth != 0 ||
+                          notification.metrics.axis != Axis.vertical) {
+                        return false;
+                      }
+                      final show = notification.metrics.pixels > 96;
+                      if (show != _showTitle) {
+                        setState(() => _showTitle = show);
+                      }
+                      return false;
+                    },
+                    child: TweenAnimationBuilder<double>(
+                      duration:
+                          MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 200),
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      curve: Curves.easeOut,
+                      builder:
+                          (_, t, child) => Transform.translate(
+                            offset: Offset(0, 6 * (1 - t)),
+                            child: Opacity(opacity: t, child: child),
+                          ),
+                      child: _AlbumBody(
+                        deck: deck,
+                        entries: _visibleEntries(deck, _entries),
+                        cards: _cards,
+                        loadingCards: _loadingCards,
+                        bracket: _bracket,
+                        meta: _meta,
+                        fits: _fits,
+                        listing: ref.watch(albumListingProvider),
+                        onListing: (value) {
+                          ref.read(albumListingProvider.notifier).state = value;
+                        },
+                        onOpenFit: _openSuggestion,
+                        onCount: _changeCount,
+                        onMoveCopy: _moveCopy,
+                        onRevealSideboard: _revealSideboard,
+                        sideboardKey: _sideboardKey,
+                        onPickBracket: _pickBracket,
+                        onEditFace: _editFace,
+                        onClearFace: _clearFace,
+                        showStats: _showStats,
+                        onShowStats:
+                            (value) => setState(() => _showStats = value),
+                      ),
                     ),
                   ),
                   if (!_showStats && deckRoom(deck, _entries) > 0)
@@ -1288,6 +1336,7 @@ class _DeckAlbumHeader extends StatelessWidget {
     final badge = shown == null ? '…' : '$shown';
     final winRatio =
         deck.gamesPlayed == 0 ? '—' : '${(deck.winRate * 100).round()}%';
+    final topInset = MediaQuery.paddingOf(context).top + kToolbarHeight;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1296,7 +1345,7 @@ class _DeckAlbumHeader extends StatelessWidget {
           children: [
             Positioned.fill(child: _DeckCover(url: cover)),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+              padding: EdgeInsets.fromLTRB(24, topInset + 12, 24, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1337,6 +1386,14 @@ class _DeckAlbumHeader extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            Text(
+                              deck.displayName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TypographyTokens.sectionTitle(
+                                colors.textPrimary,
+                              ),
+                            ),
                             if (commander.isNotEmpty) ...[
                               SizedBox(height: LayoutTokens.gr1),
                               Text(

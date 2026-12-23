@@ -24,22 +24,18 @@ class _RanksInfoSheet extends StatelessWidget {
   final int? currentLevel;
 
   static const double _maxSheetFraction = 0.78;
-  static const double _chromeReserve = 140;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColorTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final maxSheetH = MediaQuery.sizeOf(context).height * _maxSheetFraction;
-    final maxListH = (maxSheetH - _chromeReserve).clamp(
-      160.0,
-      maxSheetH * 0.85,
-    );
     final level = currentLevel?.clamp(1, 100);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxSheetH),
       child: GameSheetBody(
+        scrollable: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,47 +45,39 @@ class _RanksInfoSheet extends StatelessWidget {
               subtitle: l10n.ranksInfoBody,
             ),
             SizedBox(height: LayoutTokens.gr2),
-            LimitedBox(
-              maxHeight: maxListH,
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final tierBand in kWizardTierBands) ...[
-                    _TierSectionHeader(
-                      tier: wizardTierTitle(l10n, tierBand.tier),
-                      levelsLabel: l10n.ranksInfoLevelRange(
-                        tierBand.minLevel,
-                        tierBand.maxLevel,
-                      ),
-                      color: wizardTierColor(tierBand.tier, colors),
-                      colors: colors,
-                    ),
-                    for (final rank in kWizardRankBands.where(
-                      (r) =>
-                          r.minLevel >= tierBand.minLevel &&
-                          r.maxLevel <= tierBand.maxLevel,
-                    ))
-                      _RankRow(
-                        title: wizardRankTitleForBandIndex(
-                          l10n,
-                          kWizardRankBands.indexOf(rank),
-                        ),
-                        levelsLabel: l10n.ranksInfoLevelRange(
-                          rank.minLevel,
-                          rank.maxLevel,
-                        ),
-                        isCurrent:
-                            level != null &&
-                            level >= rank.minLevel &&
-                            level <= rank.maxLevel,
-                        colors: colors,
-                        accent: wizardTierColor(tierBand.tier, colors),
-                      ),
-                    SizedBox(height: LayoutTokens.gr3),
-                  ],
-                ],
+            for (final tierBand in kWizardTierBands) ...[
+              _TierSectionHeader(
+                tier: wizardTierTitle(l10n, tierBand.tier),
+                levelsLabel: l10n.ranksInfoLevelRange(
+                  tierBand.minLevel,
+                  tierBand.maxLevel,
+                ),
+                color: wizardTierColor(tierBand.tier, colors),
+                colors: colors,
               ),
-            ),
+              for (final rank in kWizardRankBands.where(
+                (r) =>
+                    r.minLevel >= tierBand.minLevel &&
+                    r.maxLevel <= tierBand.maxLevel,
+              ))
+                _RankRow(
+                  title: wizardRankTitleForBandIndex(
+                    l10n,
+                    kWizardRankBands.indexOf(rank),
+                  ),
+                  levelsLabel: l10n.ranksInfoLevelRange(
+                    rank.minLevel,
+                    rank.maxLevel,
+                  ),
+                  isCurrent:
+                      level != null &&
+                      level >= rank.minLevel &&
+                      level <= rank.maxLevel,
+                  colors: colors,
+                  accent: wizardTierColor(tierBand.tier, colors),
+                ),
+              SizedBox(height: LayoutTokens.gr3),
+            ],
           ],
         ),
       ),
