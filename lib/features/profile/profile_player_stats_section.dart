@@ -361,11 +361,7 @@ class ProfilePlayerStatsSection extends ConsumerWidget {
               pluralUnit: l10n.statsPluralUnit,
             ),
             SizedBox(height: LayoutTokens.gr2),
-            ProfileFocusCarousel(
-              height: cardHeight,
-              showIndicator: false,
-              children: tiles,
-            ),
+            ProfileFocusCarousel(height: cardHeight, children: tiles),
           ],
         );
       },

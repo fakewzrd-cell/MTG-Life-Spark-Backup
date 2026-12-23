@@ -164,7 +164,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('· you').hitTestable(), findsOneWidget);
   });
-  testWidgets('player stats carousel can hide the scroll indicator', (
+  testWidgets('player stats carousel shows the scroll indicator', (
     tester,
   ) async {
     await phone(
@@ -172,7 +172,6 @@ void main() {
       const Scaffold(
         body: ProfileFocusCarousel(
           height: 180,
-          showIndicator: false,
           children: [
             SizedBox(width: 220, child: Text('One')),
             SizedBox(width: 220, child: Text('Two')),
@@ -186,7 +185,7 @@ void main() {
         (widget) =>
             widget is SizedBox && widget.width == 64 && widget.height == 4,
       ),
-      findsNothing,
+      findsOneWidget,
     );
   });
 }
